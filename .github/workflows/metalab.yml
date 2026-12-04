@@ -32,6 +32,25 @@ jobs:
           restore-keys: metalab-snapshot-
       - name: Refresh sources (starts Dec 7 CET)
         run: python update.py
+      # Historical item samples are separate from current-regulation rankings.
+      - name: Restore historical item archive
+        uses: actions/cache/restore@v4
+        continue-on-error: true
+        with:
+          path: site/history-items.json
+          key: metalab-item-history-v1-${{ github.run_id }}
+          restore-keys: metalab-item-history-v1-
+      - name: Collect historical item samples
+        run: python history_items.py
+        timeout-minutes: 5
+        continue-on-error: true
+      - name: Cache historical item archive
+        if: ${{ hashFiles('site/history-items.json') != '' }}
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: site/history-items.json
+          key: metalab-item-history-v1-${{ github.run_id }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
