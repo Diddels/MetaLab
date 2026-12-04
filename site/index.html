@@ -166,6 +166,7 @@ for(const group of FORM_GROUPS){
 
 function formKey(name){
  let s=String(name||'').trim();
+ s=s.replace(/^Mega\s+(Meowstic|Tatsugiri)\s*\((Female|Droopy|Stretchy)\)$/i,(_,b,z)=>b+'-Mega-'+(z.toLowerCase()==='female'?'F':z));
  s=s.replace(/^Mega\s+(.+?)(?:\s+([XYZ]))?$/i,(_,b,z)=>b+'-Mega'+(z?'-'+z:''));
  s=s.replace(/^(Alolan|Hisuian|Galarian)\s+(.+)$/i,(_,region,base)=>base+'-'+({alolan:'Alola',hisuian:'Hisui',galarian:'Galar'})[region.toLowerCase()]);
  const k=id(s);
@@ -227,7 +228,7 @@ function defaultAbility(name,old=''){
 }
 function abilityHint(name){return ABILITY_HINTS[name]||'See the ability reference for its full effect in Champions.';}
 function abilityReference(name){
- const a=el('a','Ability reference ↗');a.href='https://www.serebii.net/abilitydex/'+id(name)+'.shtml';a.target='_blank';a.rel='noopener noreferrer';return a;
+ const a=el('a','Ability reference ↗');a.href='https://pokebase.app/pokemon-champions/abilities';a.target='_blank';a.rel='noopener noreferrer';return a;
 }
 function renderAbilityInfo(root,name){
  root.replaceChildren();
@@ -235,7 +236,7 @@ function renderAbilityInfo(root,name){
  if(!opts.length){root.append(el('p','Ability data unavailable for this Pokémon.'));return;}
  const title=el('h3',mega.length?'Abilities before Mega Evolution':'Available abilities');root.append(title);
  for(const a of opts){const row=el('div',undefined,'ability-row');row.append(el('strong',a),el('small',abilityHint(a)));root.append(row);}
- if(mega.length){root.append(el('h3','After Mega Evolution'));for(const a of mega){const row=el('div',undefined,'ability-row');row.append(el('strong',a),el('small',abilityHint(a)));root.append(row);}}
+ if(mega.length){root.append(el('h3','After Mega Evolution'));for(const a of mega){const row=el('div',undefined,'ability-row');row.append(el('strong',a),el('small',abilityHint(a)));root.append(row);}}root.append(abilityReference());
 }
 function renderAbilityControl(){
  const root=$('selectedAbility');root.replaceChildren();
@@ -252,7 +253,7 @@ function renderAbilityControl(){
  const hint=el('p',undefined,'ability-hint');hint.id='abilityHint';
  const update=()=>{hint.textContent=sel.value?(opts.includes(sel.value)?abilityHint(sel.value):'This saved ability is not listed for the starting form. Please choose an available ability.'):'Choose the ability you want to use.';};
  sel.onchange=()=>{if(sel.value&&!opts.includes(sel.value))return;p.ability=sel.value;save();renderSlotText();checkTeam();update();};
- root.append(lab,sel,hint);update();
+ root.append(lab,sel,hint,abilityReference());update();
  if(mega.length){const box=el('div',undefined,'mega-ability');box.append(el('small','AFTER MEGA EVOLUTION'),el('strong',mega.join(' / ')),el('small',abilityHint(mega[0])));root.append(box);}
 }
 
