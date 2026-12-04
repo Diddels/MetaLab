@@ -30,7 +30,7 @@ details{border:1px solid var(--line);background:var(--control);border-radius:13p
 
 .team-card{min-width:0;display:flex;flex-direction:column;gap:4px}.team-card .slot{width:100%;flex:1}.form-control{padding:0 2px}.form-control label{font-size:11px;margin:0 0 2px}.form-control select{width:100%;font-size:12px;padding:5px;min-height:44px}
 </style></head><body><main>
-<header class="masthead"><div class="brand"><div class="brandmark" aria-hidden="true">M<span>✦</span></div><div><h1>Meta<span>Lab</span></h1><p>Pokémon Champions · Build. Learn. Battle.</p></div></div><div class="header-actions"><span class="badge">M-D · M-9</span><button id="theme" type="button" aria-pressed="false">☾ Dark mode</button><small>v0.3 preview 5</small></div></header>
+<header class="masthead"><div class="brand"><div class="brandmark" aria-hidden="true">M<span>✦</span></div><div><h1>Meta<span>Lab</span></h1><p>Pokémon Champions · Build. Learn. Battle.</p></div></div><div class="header-actions"><span class="badge">M-D · M-9</span><button id="theme" type="button" aria-pressed="false">☾ Dark mode</button><small>v0.3 preview 6</small></div></header>
 <nav class="nav" aria-label="Main menu"><button data-view="stats" type="button" aria-current="page"><span aria-hidden="true">▥</span> Stats</button><button data-view="building" type="button"><span aria-hidden="true">＋</span> Building</button><button data-view="damage" type="button"><span aria-hidden="true">⚡</span> Damage Calculator</button><button data-view="coach" type="button"><span aria-hidden="true">✦</span> AI Coach</button></nav>
 <div class="context"><label for="format">Battle format</label><select id="format"><option>Doubles</option><option>Singles</option></select><span id="status" role="status" aria-live="polite" class="muted"></span></div>
 <div id="view-stats" class="view"><div class="hero"><div><div class="eyebrow">01 / DISCOVER</div><h2>Meet the meta.</h2><p>Find popular Pokémon and learn what other players use.</p></div><span class="hero-icon" aria-hidden="true">★</span></div><div class="build-grid"><section><div class="eyebrow">POPULAR RIGHT NOW</div><h2>Pokémon rankings</h2><p>Choose a Pokémon to see its most popular moves, held items and more.</p><div class="toolbar"><select id="feed" aria-label="Ranking source"><option value="auto">Automatic rankings</option><option value="cbd">Champions Battle Data</option><option value="metaroll">MetaRoll</option><option value="smogon">Smogon / Showdown</option><option value="limitless">Limitless tournaments</option><option value="seed">December 4 watchlist</option><option value="manual">Manual list</option></select><select id="top" aria-label="Ranking count"><option value="30">Top 30</option><option value="25">Top 25</option></select></div><p id="source">No rankings loaded.</p><input id="filter" placeholder="Search Pokémon…" aria-label="Filter Pokémon" style="width:100%;margin-bottom:8px"><div class="ranking-scroll"><table><thead><tr><th>Rank</th><th>Pokémon</th><th>Usage</th><th title="Rank change">↕</th><th></th></tr></thead><tbody id="rankings"></tbody></table></div><p><small>Usage means how often a Pokémon appears, when known. Arrows show changes in rank. The watchlist is not a verified ranking.</small></p></section><div><section><div class="toolbar"><h2 style="margin:0;flex:1" id="detailTitle">Pokémon stats</h2><button id="refreshDetail" disabled>Refresh details</button></div><p id="detailStatus">Select a Pokémon from the rankings to see popular moves, items and other recorded choices.</p><div id="detail" class="details"></div></section></div></div><details><summary>Ranking data &amp; settings</summary><div class="toolbar"><button class="primary" id="sync">Check for updates</button></div><p id="syncNote">Automatic data checks start December 7, 2026, every six hours (00:00 / 06:00 / 12:00 / 18:00 CET). Sources may publish less often.</p><section><h2>Data sources <span class="badge" id="boardState">Seed snapshot</span></h2><p id="boardTime">Your December 4 watchlist is available offline. No live percentages have been invented.</p><div id="sourceCards" class="sourcecards"></div><small>In-game and MetaRoll report the same ranked ladder: not independent samples. Showdown and tournament usage are separate populations. Source errors are shown, never filled with previous-regulation data.</small></section><section><details><summary>Advanced: enter your own rankings</summary><p>Paste one Pokémon per line, in ranking order. Optional percentages are accepted, e.g. <code>1. Examplemon 24.5%</code>. Manual lists are kept separately by format.</p><label for="manualSource">Source / snapshot date</label><input id="manualSource" placeholder="In-game, Dec 4, 2026" style="width:100%"><label for="manual">Ranked Pokémon</label><textarea id="manual" rows="7" placeholder="1. Pokémon name&#10;2. Pokémon name"></textarea><div class="toolbar"><button id="apply">Use manual list</button><button id="useApi">Use automatic source</button></div><small id="manualStatus" role="status"></small></details></section></details></div>
@@ -82,6 +82,8 @@ function knownTypes(ts){
 
 
 const MEGA_ROSTER="Venusaur|Grass Poison\nCharizard|Fire Flying|X:Fire Dragon|Y:Fire Flying\nBlastoise|Water\nBeedrill|Bug Poison\nPidgeot|Normal Flying\nRaichu|Electric|X:Electric|Y:Electric\nClefable|Fairy\nAlakazam|Psychic\nVictreebel|Grass Poison\nSlowbro|Water Psychic\nGengar|Ghost Poison\nKangaskhan|Normal\nStarmie|Water Psychic\nPinsir|Bug|:Bug Flying\nGyarados|Water Flying|:Water Dark\nAerodactyl|Rock Flying\nDragonite|Dragon Flying\nMeganium|Grass|:Grass Fairy\nFeraligatr|Water|:Water Dragon\nAmpharos|Electric|:Electric Dragon\nSteelix|Steel Ground\nScizor|Bug Steel\nHeracross|Bug Fighting\nSkarmory|Steel Flying\nHoundoom|Dark Fire\nTyranitar|Rock Dark\nSceptile|Grass|:Grass Dragon\nBlaziken|Fire Fighting\nSwampert|Water Ground\nGardevoir|Psychic Fairy\nSableye|Dark Ghost\nMawile|Steel Fairy\nAggron|Steel Rock|:Steel\nMedicham|Fighting Psychic\nManectric|Electric\nSharpedo|Water Dark\nCamerupt|Fire Ground\nAltaria|Dragon Flying|:Dragon Fairy\nBanette|Ghost\nChimecho|Psychic|:Psychic Steel\nAbsol|Dark|:Dark|Z:Dark Ghost\nGlalie|Ice\nSalamence|Dragon Flying\nMetagross|Steel Psychic\nLatias|Dragon Psychic\nLatios|Dragon Psychic\nStaraptor|Normal Flying|:Fighting Flying\nLopunny|Normal|:Normal Fighting\nGarchomp|Dragon Ground|:Dragon Ground|Z:Dragon\nLucario|Fighting Steel|:Fighting Steel|Z:Fighting Steel\nAbomasnow|Grass Ice\nGallade|Psychic Fighting\nFroslass|Ice Ghost\nHeatran|Fire Steel\nEmboar|Fire Fighting\nExcadrill|Ground Steel\nAudino|Normal|:Normal Fairy\nScolipede|Bug Poison\nScrafty|Dark Fighting\nEelektross|Electric\nChandelure|Ghost Fire\nGolurk|Ground Ghost\nChesnaught|Grass Fighting\nDelphox|Fire Psychic\nGreninja|Water Dark\nPyroar|Fire Normal\nFloette-Eternal|Fairy\nMeowstic|Psychic\nMeowstic-F|Psychic\nMalamar|Dark Psychic\nBarbaracle|Rock Water|:Rock Fighting\nDragalge|Poison Dragon\nHawlucha|Fighting Flying\nCrabominable|Fighting Ice\nGolisopod|Bug Water|:Bug Steel\nDrampa|Normal Dragon\nFalinks|Fighting\nScovillain|Grass Fire\nGlimmora|Rock Poison\nTatsugiri|Dragon Water\nTatsugiri-Droopy|Dragon Water\nTatsugiri-Stretchy|Dragon Water\nBaxcalibur|Dragon Ice";
+// Stone names: https://dexdb.io/gimmicks/ and https://pokebase.app/pokemon-champions/items?pocket=mega-evolution
+const MEGA_STONES=Object.fromEntries("Venusaur:Venusaurite\nCharizard:Charizardite\nBlastoise:Blastoisinite\nBeedrill:Beedrillite\nPidgeot:Pidgeotite\nRaichu:Raichunite\nClefable:Clefablite\nAlakazam:Alakazite\nVictreebel:Victreebelite\nSlowbro:Slowbronite\nGengar:Gengarite\nKangaskhan:Kangaskhanite\nStarmie:Starminite\nPinsir:Pinsirite\nGyarados:Gyaradosite\nAerodactyl:Aerodactylite\nDragonite:Dragoninite\nMeganium:Meganiumite\nFeraligatr:Feraligite\nAmpharos:Ampharosite\nSteelix:Steelixite\nScizor:Scizorite\nHeracross:Heracronite\nSkarmory:Skarmorite\nHoundoom:Houndoominite\nTyranitar:Tyranitarite\nSceptile:Sceptilite\nBlaziken:Blazikenite\nSwampert:Swampertite\nGardevoir:Gardevoirite\nSableye:Sablenite\nMawile:Mawilite\nAggron:Aggronite\nMedicham:Medichamite\nManectric:Manectite\nSharpedo:Sharpedonite\nCamerupt:Cameruptite\nAltaria:Altarianite\nBanette:Banettite\nChimecho:Chimechite\nAbsol:Absolite\nGlalie:Glalitite\nSalamence:Salamencite\nMetagross:Metagrossite\nLatias:Latiasite\nLatios:Latiosite\nStaraptor:Staraptite\nLopunny:Lopunnite\nGarchomp:Garchompite\nLucario:Lucarionite\nAbomasnow:Abomasite\nGallade:Galladite\nFroslass:Froslassite\nHeatran:Heatranite\nEmboar:Emboarite\nExcadrill:Excadrite\nAudino:Audinite\nScolipede:Scolipite\nScrafty:Scraftinite\nEelektross:Eelektrossite\nChandelure:Chandelurite\nGolurk:Golurkite\nChesnaught:Chesnaughtite\nDelphox:Delphoxite\nGreninja:Greninjite\nPyroar:Pyroarite\nFloette-Eternal:Floettite\nMeowstic:Meowsticite\nMeowstic-F:Meowsticite\nMalamar:Malamarite\nBarbaracle:Barbaracite\nDragalge:Dragalgite\nHawlucha:Hawluchanite\nCrabominable:Crabominite\nGolisopod:Golisopite\nDrampa:Drampanite\nFalinks:Falinksite\nScovillain:Scovillainite\nGlimmora:Glimmoranite\nTatsugiri:Tatsugirinite\nTatsugiri-Droopy:Tatsugirinite\nTatsugiri-Stretchy:Tatsugirinite\nBaxcalibur:Baxcalibrite".split('\n').map(s=>s.split(':')));
 const FORM_GROUPS=MEGA_ROSTER.split('\n').map(line=>{
  const [base,regular,...megas]=line.split('|');
  const normal={name:base,types:regular.split(' '),label:base==='Floette-Eternal'?'Regular (Eternal Flower)':'Regular'};
@@ -92,7 +94,7 @@ const FORM_GROUPS=MEGA_ROSTER.split('\n').map(line=>{
   if(base==='Meowstic-F')name='Meowstic-Mega-F';
   if(base==='Tatsugiri-Droopy')name='Tatsugiri-Mega-Droopy';
   if(base==='Tatsugiri-Stretchy')name='Tatsugiri-Mega-Stretchy';
-  return {name,types:types.split(' '),label:'Mega'+(suffix?' '+suffix:'')};
+  return {name,types:types.split(' '),label:'Mega'+(suffix?' '+suffix:''),stone:MEGA_STONES[base]+(suffix?' '+suffix:'')};
  });
  return [normal,...variants];
 });
@@ -104,20 +106,47 @@ function formKey(name){
 }
 const FORM_INDEX=new Map();
 for(const group of FORM_GROUPS)for(const form of group)FORM_INDEX.set(formKey(form.name),group);
-function formsFor(name){return FORM_INDEX.get(formKey(name))||[];}
+for(const group of FORM_GROUPS)for(const form of group.slice(1)){const suffix=form.name.match(/-Mega-([XYZ])$/i);if(suffix)FORM_INDEX.set(id(group[0].name+' '+suffix[1]),group);}
+function formsFor(name){return FORM_INDEX.get(formKey(name))||FORM_INDEX.get(id(name))||[];}
 function familyKey(name){const group=formsFor(name);const k=group.length?formKey(group[0].name):id(name);return k==='meowsticf'?'meowstic':['tatsugiridroopy','tatsugiristretchy'].includes(k)?'tatsugiri':k;}
+
+function exactForm(name){
+ const group=formsFor(name),k=formKey(name);
+ return group.find(f=>formKey(f.name)===k)||group.find(f=>{const suffix=f.name.match(/-Mega-([XYZ])$/i);return suffix&&id(group[0].name+' '+suffix[1])===k;});
+}
+function displayName(name){
+ const f=exactForm(name),g=formsFor(name);
+ if(f&&f.stone){const suffix=f.name.match(/-Mega-([XYZ])$/i);return suffix?g[0].name.replaceAll('-',' ')+' '+suffix[1]:'Mega '+g[0].name.replaceAll('-',' ');}
+ return String(name||'').replace(/(.+)-Mega-([XYZ])$/i,'$1 $2').replace(/(.+)-Mega$/i,'Mega $1');
+}
+function applyForm(p,form){
+ const group=formsFor(p.name);
+ if(!group.includes(form))return false;
+ const previous=exactForm(p.name);
+ p.name=form.name;
+ if(form.stone)p.item=form.stone;
+ else if(group.some(f=>f.stone&&id(f.stone)===id(p.item)))p.item='';
+ if(previous?.name!==form.name)p.ability='';
+ return true;
+}
+function itemMatchesForm(p){
+ const group=formsFor(p.name),selected=exactForm(p.name);
+ if(!group.length)return true;
+ const chosen=group.find(f=>f.stone&&id(f.stone)===id(p.item));
+ return selected?.stone?chosen===selected:!chosen;
+}
+
 function renderFormControl(card,p,i){
  const old=card.querySelector('.form-control');if(old)old.remove();
  const forms=formsFor(p.name);if(!forms.length)return;
- const wrap=el('div',undefined,'form-control'),label=el('label','Form'),select=el('select');
- select.id='team-form-'+i;label.htmlFor=select.id;select.setAttribute('aria-label','Evolution form for slot '+(i+1));
- for(const form of forms){const o=el('option',form.label);o.value=form.name;select.append(o);}
- const selected=forms.find(f=>formKey(f.name)===formKey(p.name));if(selected)select.value=selected.name;
+ const wrap=el('div',undefined,'form-control'),label=el('label','Mega Stone'),select=el('select');
+ select.id='team-form-'+i;label.htmlFor=select.id;select.setAttribute('aria-label','Mega Stone for slot '+(i+1));
+ for(const form of forms){const o=el('option',form.stone||'None (regular)');o.value=form.name;select.append(o);}
+ const selected=exactForm(p.name);if(selected)select.value=selected.name;
  select.addEventListener('change',()=>{
-  const target=current().team[i];if(!formsFor(target.name).some(f=>f.name===select.value))return;
-  target.name=select.value;
+  const target=current().team[i],form=formsFor(target.name).find(f=>f.name===select.value);if(!form||!applyForm(target,form))return;
   save();renderTeam();
-  $('teamTip').textContent=target.name+' selected. Review its held item and ability for the new form. Only one Mega Evolution can be used per battle.';
+  $('teamTip').textContent=displayName(target.name)+' selected. '+(form.stone?form.stone+' equipped. ':'Regular form selected. ')+'Choose the correct ability. Only one Mega Evolution can be used per battle.';
   document.getElementById('team-form-'+i)?.focus();
  });
  wrap.append(label,select);card.append(wrap);
@@ -125,7 +154,7 @@ function renderFormControl(card,p,i){
 
 function teamTypeLookup(){
  const map=new Map();
- for(const group of FORM_GROUPS)for(const form of group)map.set(id(form.name),form.types);
+ for(const group of FORM_GROUPS)for(const form of group){map.set(id(form.name),form.types);map.set(id(displayName(form.name)),form.types);}
  for(const r of [...SEED,...chosen().rows]){
  const ts=knownTypes(r.types);
  if(ts){
@@ -139,7 +168,7 @@ function teamTypeLookup(){
 }
 function renderTypeAnalysis(){
  const root=$('typeAnalysis');if(!root)return;
- const map=teamTypeLookup(), members=current().team.filter(p=>p.name.trim()).map(p=>({name:p.name,types:map.get(formKey(p.name))||map.get(id(p.name))}));
+ const map=teamTypeLookup(), members=current().team.filter(p=>p.name.trim()).map(p=>({name:displayName(p.name),types:map.get(formKey(p.name))||map.get(id(p.name))}));
  const known=members.filter(p=>p.types),unknown=members.filter(p=>!p.types);
  root.replaceChildren();
  if(!members.length){root.append(el('p','Add Pokémon to your team to see type matchups.'));return;}
@@ -172,10 +201,10 @@ function renderTypeAnalysis(){
  th.append(tr);tt.append(th);const tb=el('tbody');
  for(const r of threats){
  const ts=knownTypes(r.types)||map.get(id(r.name)),row=el('tr');
- if(!ts){row.append(el('td',r.name),el('td','Unknown typing'),el('td','—'));tb.append(row);continue;}
+ if(!ts){row.append(el('td',displayName(r.name)),el('td','Unknown typing'),el('td','—'));tb.append(row);continue;}
  const attackers=known.filter(p=>p.types.some(t=>typeMultiplier(t,ts)>1));
  const vulnerable=known.filter(p=>ts.some(t=>typeMultiplier(t,p.types)>1));
- row.append(el('td',r.name),el('td',attackers.map(p=>p.name).join(', ')||'None'),el('td',vulnerable.map(p=>p.name).join(', ')||'None'));tb.append(row);
+ row.append(el('td',displayName(r.name)),el('td',attackers.map(p=>p.name).join(', ')||'None'),el('td',vulnerable.map(p=>p.name).join(', ')||'None'));tb.append(row);
  }
  tt.append(tb);root.append(scrollTable(tt));
  if(!threats.length)root.append(el('p','No threats in this ranking feed.'));
@@ -206,16 +235,16 @@ function firstFreeSlot(team){return team.findIndex(p=>!p.name.trim());}
 function addToTeam(r){
  const s=current();let target=firstFreeSlot(s.team);
  if(target<0){$('teamTip').textContent='Your team is full! Remove a Pokémon or edit a team card to make a change.';showView('building');return;}
- s.team[target]={...blank(),name:r.name};
+ const f=exactForm(r.name);s.team[target]={...blank(),name:f?.name||r.name,item:f?.stone||''};
  const next=firstFreeSlot(s.team);
  slot=next<0?target:next;
  $('editPanel').open=false;
  save();renderTeam();
- showView('building');$('teamTip').textContent=r.name+' joined slot '+(target+1)+'! '+(next<0?'Your team is complete (6/6).':'Next Pokémon goes into slot '+(next+1)+'.');
+ showView('building');$('teamTip').textContent=displayName(r.name)+' joined slot '+(target+1)+'! '+(next<0?'Your team is complete (6/6).':'Next Pokémon goes into slot '+(next+1)+'.');
 }
 
 function spriteSlug(name,showdownId=''){
- const known=formsFor(name).find(f=>formKey(f.name)===formKey(name));if(known)name=known.name;const key=id(showdownId||name);
+ const known=exactForm(name);if(known)name=known.name;const key=id(showdownId||name);
  const seed=SEED.find(r=>r.showdownId===key||id(r.name)===key||id(r.name.replace(/^(.+)-Mega(?:-([XYZ]))?$/i,'Mega $1 $2'))===key);
  let n=String(seed?.name||name||showdownId).normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
  n=n.replace(/^mega[ -]+(.+?)(?:[ -]+([xyz]))?$/,'$1-mega$2').replace(/[^a-z0-9 -]/g,'').replace(/\s+/g,'-').replace(/-mega-([xyz])$/,'-mega$1').replace(/-{2,}/g,'-').replace(/^-|-$/g,'');
@@ -245,15 +274,15 @@ function paintSlot(b,p,i){
  const ts=teamTypeLookup().get(formKey(p.name))||teamTypeLookup().get(id(p.name))||[];
  b.className='slot'+(p.name.trim()?' filled':'')+(i===slot?' active':'');
  b.setAttribute('aria-pressed',String(i===slot));
- b.setAttribute('aria-label','Slot '+(i+1)+': '+(p.name||'empty')+(i===slot?', selected':''));
- b.replaceChildren(el('small','SLOT '+(i+1)),p.name.trim()?pokemonSprite(p.name,'','team'):el('span','+','slot-icon'),el('strong',p.name||'Add Pokémon'));
+ b.setAttribute('aria-label','Slot '+(i+1)+': '+(displayName(p.name)||'empty')+(i===slot?', selected':''));
+ b.replaceChildren(el('small','SLOT '+(i+1)),p.name.trim()?pokemonSprite(p.name,'','team'):el('span','+','slot-icon'),el('strong',displayName(p.name)||'Add Pokémon'));
  const types=el('span',undefined,'slot-types');for(const t of ts)types.append(typePill(t));b.append(types);
  if(p.item)b.append(el('span',p.item,'slot-item'));
 }
 function renderPicker(){
  const root=$('pickList');if(!root)return;root.replaceChildren();
- const next=firstFreeSlot(current().team);$('nextSlot').textContent=next<0?'Team full':'Next: slot '+(next+1);const q=id($('pickSearch').value);const rows=activeList().filter(r=>id(r.name).includes(q));
- for(const r of rows){const row=el('div',undefined,'pick-row'),info=el('div',undefined,'pokemon-info'),textInfo=el('div');info.append(pokemonSprite(r.name,r.showdownId),textInfo);textInfo.append(el('strong',r.name));for(const t of knownTypes(r.types)||typing.get(r.showdownId)||[])textInfo.append(typePill(t));const b=btn('+ Add',()=>addToTeam(r),'rank-add');b.disabled=next<0;b.setAttribute('aria-label',next<0?'Team full':'Add '+r.name+' to slot '+(next+1));row.append(info,b);root.append(row);}
+ const next=firstFreeSlot(current().team);$('nextSlot').textContent=next<0?'Team full':'Next: slot '+(next+1);const q=id($('pickSearch').value);const rows=activeList().filter(r=>(id(r.name).includes(q)||id(displayName(r.name)).includes(q)));
+ for(const r of rows){const row=el('div',undefined,'pick-row'),info=el('div',undefined,'pokemon-info'),textInfo=el('div');info.append(pokemonSprite(r.name,r.showdownId),textInfo);textInfo.append(el('strong',displayName(r.name)));for(const t of knownTypes(r.types)||typing.get(r.showdownId)||[])textInfo.append(typePill(t));const b=btn('+ Add',()=>addToTeam(r),'rank-add');b.disabled=next<0;b.setAttribute('aria-label',next<0?'Team full':'Add '+r.name+' to slot '+(next+1));row.append(info,b);root.append(row);}
  if(!rows.length)root.append(el('p','No matching Pokémon in the selected rankings.'));
 }
 function parseSP(s){
@@ -281,13 +310,13 @@ function initUI(){
 }
 function scrollTable(table){const div=el('div',undefined,'table-scroll');div.tabIndex=0;div.setAttribute('aria-label','Scrollable matchup table');div.append(table);return div;}
 
-function renderRanks(){const s=current(),list=activeList();$('source').textContent=chosen().label;const body=$('rankings');body.replaceChildren();let filtered=list.filter(r=>id(r.name).includes(id($('filter').value)));for(const r of filtered){const tr=el('tr');if(selected?.showdownId===r.showdownId)tr.className='active';tr.append(el('td',r.position));const name=el('td'),info=el('div',undefined,'pokemon-info'),textInfo=el('div');info.append(pokemonSprite(r.name,r.showdownId),textInfo);textInfo.append(btn(r.name,()=>scout(r),'name'));name.append(info);const ts=r.types||typing.get(r.showdownId)||[];if(ts.length){const div=el('div');for(const t of ts)div.append(typePill(t));textInfo.append(div);}const delta=r.previous==null?null:r.previous-r.position;tr.append(name,el('td',r.usage==null?'—':r.usage+'%'),el('td',delta==null?'—':delta>0?'↑'+delta:delta<0?'↓'+(-delta):'0'));const td=el('td');const add=btn('+ Add',()=>addToTeam(r),'rank-add');add.setAttribute('aria-label','Add '+r.name+' to team');td.append(add);tr.append(td);body.append(tr);}if(!filtered.length){const tr=el('tr');const td=el('td','No matching rankings.');td.colSpan=5;tr.append(td);body.append(tr);}renderTypeAnalysis();renderPicker();}
-function renderTeam(){const s=current();$('teamName').value=s.teamName;$('count').textContent=s.team.filter(p=>p.name.trim()).length+'/6';const slots=$('slots');slots.replaceChildren();s.team.forEach((p,i)=>{const b=btn('',()=>{slot=i;renderTeam();$('editPanel').open=true;$('field-name').focus();},'slot');paintSlot(b,p,i);const card=el('div',undefined,'team-card');card.append(b);renderFormControl(card,p,i);slots.append(card);});$('editLabel').textContent='· Slot '+(slot+1);const ed=$('editor');ed.replaceChildren();for(const [k,label] of fields){const wrap=el('div'),lab=el('label',label),inp=el('input');inp.id='field-'+k;lab.htmlFor=inp.id;inp.value=s.team[slot][k]||'';inp.addEventListener('input',()=>{s.team[slot][k]=inp.value;save();renderSlotText();checkTeam();if(k==='sp')renderSP();if(k==='name')renderPicker();});wrap.append(lab,inp);ed.append(wrap);}checkTeam();renderSP();renderPicker();}
+function renderRanks(){const s=current(),list=activeList();$('source').textContent=chosen().label;const body=$('rankings');body.replaceChildren();let filtered=list.filter(r=>(id(r.name).includes(id($('filter').value))||id(displayName(r.name)).includes(id($('filter').value))));for(const r of filtered){const tr=el('tr');if(selected?.showdownId===r.showdownId)tr.className='active';tr.append(el('td',r.position));const name=el('td'),info=el('div',undefined,'pokemon-info'),textInfo=el('div');info.append(pokemonSprite(r.name,r.showdownId),textInfo);textInfo.append(btn(displayName(r.name),()=>scout(r),'name'));name.append(info);const ts=r.types||typing.get(r.showdownId)||[];if(ts.length){const div=el('div');for(const t of ts)div.append(typePill(t));textInfo.append(div);}const delta=r.previous==null?null:r.previous-r.position;tr.append(name,el('td',r.usage==null?'—':r.usage+'%'),el('td',delta==null?'—':delta>0?'↑'+delta:delta<0?'↓'+(-delta):'0'));const td=el('td');const add=btn('+ Add',()=>addToTeam(r),'rank-add');add.setAttribute('aria-label','Add '+r.name+' to team');td.append(add);tr.append(td);body.append(tr);}if(!filtered.length){const tr=el('tr');const td=el('td','No matching rankings.');td.colSpan=5;tr.append(td);body.append(tr);}renderTypeAnalysis();renderPicker();}
+function renderTeam(){const s=current();$('teamName').value=s.teamName;$('count').textContent=s.team.filter(p=>p.name.trim()).length+'/6';const slots=$('slots');slots.replaceChildren();s.team.forEach((p,i)=>{const b=btn('',()=>{slot=i;renderTeam();$('editPanel').open=true;$('field-name').focus();},'slot');paintSlot(b,p,i);const card=el('div',undefined,'team-card');card.append(b);renderFormControl(card,p,i);slots.append(card);});$('editLabel').textContent='· Slot '+(slot+1);const ed=$('editor');ed.replaceChildren();for(const [k,label] of fields){const wrap=el('div'),lab=el('label',label),inp=el('input');inp.id='field-'+k;lab.htmlFor=inp.id;inp.value=k==='name'?displayName(s.team[slot][k]):s.team[slot][k]||'';inp.addEventListener('input',()=>{s.team[slot][k]=k==='name'?(exactForm(inp.value)?.name||inp.value):inp.value;save();renderSlotText();checkTeam();if(k==='sp')renderSP();if(k==='name')renderPicker();});if(k==='item')inp.addEventListener('change',()=>{const p=s.team[slot],g=formsFor(p.name),f=g.find(f=>f.stone&&id(f.stone)===id(inp.value));if(f){applyForm(p,f);save();renderTeam();}else if(exactForm(p.name)?.stone){const item=inp.value;applyForm(p,g[0]);p.item=item;save();renderTeam();}});wrap.append(lab,inp);ed.append(wrap);}checkTeam();renderSP();renderPicker();}
 function renderSlotText(){const s=current();$('count').textContent=s.team.filter(p=>p.name.trim()).length+'/6';const card=$('slots').children[slot];paintSlot(card.querySelector('.slot'),s.team[slot],slot);renderFormControl(card,s.team[slot],slot);}
-function checkTeam(){const t=current().team,w=[];for(const k of ['name','item']){const seen=new Set();for(const p of t){const v=k==='name'?familyKey(p[k]):id(p[k]);if(!v)continue;if(seen.has(v))w.push('Duplicate '+(k==='name'?'Pokémon name':'held item')+': '+p[k]);seen.add(v);}}$('warnings').textContent=w.length?w.join(' · '):'Basic duplicate check: no repeated known species or items. Full legality checking is not implemented.';renderTypeAnalysis();}
+function checkTeam(){const t=current().team,w=[];for(const k of ['name','item']){const seen=new Set();for(const p of t){const v=k==='name'?familyKey(p[k]):id(p[k]);if(!v)continue;if(seen.has(v))w.push('Duplicate '+(k==='name'?'Pokémon name':'held item')+': '+p[k]);seen.add(v);}}for(const p of t)if(!itemMatchesForm(p))w.push(displayName(p.name)+': choose the matching Mega Stone or regular form.');$('warnings').textContent=w.length?w.join(' · '):'Basic duplicate check: no repeated known species or items. Full legality checking is not implemented.';renderTypeAnalysis();}
 async function get(path){const res=await fetch(API+path,{signal:AbortSignal.timeout(15000),cache:'no-store'});if(!res.ok)throw Error('HTTP '+res.status);return res.json();}
 async function sync(manual=false){if(busy)return;if(!manual&&Date.now()<AUTO_START)return;busy=true;$('sync').disabled=true;showStatus('Checking for data…');try{if(location.protocol==='file:'){throw Error('Offline preview: hosted collector not connected. Use the project deployment for automatic data.');}const res=await fetch('./data.json',{cache:'no-store',signal:AbortSignal.timeout(15000)});if(!res.ok)throw Error('HTTP '+res.status);const d=await res.json();if(d.regulation!=='M-D'||d.season!=='M9'||!d.sources)throw Error('Wrong regulation or season');board=d;try{localStorage.setItem('metalab-board-v02',JSON.stringify(board));}catch{}boardError='';showStatus('Data board checked.');}catch(e){boardError=e.message;showStatus('Showing available cached or seed data.');}finally{busy=false;$('sync').disabled=false;renderRanks();renderBoard();}}
-async function scout(r,force=false){selected=r;const token=++request,format=state.format,key=format+':'+r.showdownId;$('detailTitle').replaceChildren(pokemonSprite(r.name,r.showdownId,'team'),el('span',r.name+' / scouting'));$('detailStatus').textContent='Loading season M9 '+format+' statistics…';$('detail').replaceChildren();$('refreshDetail').disabled=false;renderRanks();try{let cached=detailCache.get(key);let d=!force&&cached&&Date.now()-cached.time<3600000?cached.data:null;if(!d){d=await get('/battle/'+format+'/'+encodeURIComponent(r.showdownId)+'?season='+SEASON);if(id(d.season)!==id(SEASON)||id(d.format)!==id(format)||id(d.showdownId)!==id(r.showdownId)||!Array.isArray(d.rows)||!d.rows.length)throw Error('No matching season battle rows');detailCache.set(key,{data:d,time:Date.now()});}if(token!==request)return;renderDetail(d.rows);$('detailStatus').textContent='M9 · '+format+' · Source: Champions Battle Data. Percentages describe recorded choices, not a single combined set.';}catch(e){if(token===request)$('detailStatus').textContent='No verified M9 detail data: '+e.message+'. You can still edit the team manually.';}}
+async function scout(r,force=false){selected=r;const token=++request,format=state.format,key=format+':'+r.showdownId;$('detailTitle').replaceChildren(pokemonSprite(r.name,r.showdownId,'team'),el('span',displayName(r.name)+' / scouting'));$('detailStatus').textContent='Loading season M9 '+format+' statistics…';$('detail').replaceChildren();$('refreshDetail').disabled=false;renderRanks();try{let cached=detailCache.get(key);let d=!force&&cached&&Date.now()-cached.time<3600000?cached.data:null;if(!d){d=await get('/battle/'+format+'/'+encodeURIComponent(r.showdownId)+'?season='+SEASON);if(id(d.season)!==id(SEASON)||id(d.format)!==id(format)||id(d.showdownId)!==id(r.showdownId)||!Array.isArray(d.rows)||!d.rows.length)throw Error('No matching season battle rows');detailCache.set(key,{data:d,time:Date.now()});}if(token!==request)return;renderDetail(d.rows);$('detailStatus').textContent='M9 · '+format+' · Source: Champions Battle Data. Percentages describe recorded choices, not a single combined set.';}catch(e){if(token===request)$('detailStatus').textContent='No verified M9 detail data: '+e.message+'. You can still edit the team manually.';}}
 function renderDetail(rows){const groups=new Map();for(const r of rows){const cat=String(r.category||'other');if(!groups.has(cat))groups.set(cat,[]);groups.get(cat).push(r);}const target=$('detail');target.replaceChildren();for(const [cat,values] of groups){const g=el('div',undefined,'group');g.append(el('h3',cat.replace(/[_-]/g,' ')));for(const r of values.sort((a,b)=>(Number(a.rank)||999)-(Number(b.rank)||999)).slice(0,10)){const row=el('div',undefined,'stat');const v=r.percentage_value==null?NaN:Number(r.percentage_value);row.append(el('span',String(r.name??'—')),el('span',r.percentage??(Number.isFinite(v)?v+'%':'—')));if(Number.isFinite(v)){const bar=el('div',undefined,'bar'),fill=el('i');fill.style.width=Math.max(0,Math.min(v,100))+'%';bar.append(fill);row.append(bar);}g.append(row);}target.append(g);}}
 function renderFormat(){const s=current();$('format').value=state.format;$('feed').value=s.feed||'auto';renderBoard();$('manual').value=s.manual.map(r=>r.position+'. '+r.name+(r.usage==null?'':' '+r.usage+'%')).join('\n');$('manualSource').value=s.manualSource;$('manualStatus').textContent='';$('filter').value='';slot=0;$('editPanel').open=false;$('teamTip').textContent='Pick Pokémon from the list, or tap a team card to edit it.';selected=null;request++;$('detailTitle').textContent='Pokémon stats';$('detailStatus').textContent='Select a Pokémon from the rankings to see popular moves, items and other recorded choices.';$('detail').replaceChildren();$('refreshDetail').disabled=true;renderRanks();renderTeam();showStatus(s.fetched?'Cached rankings available.':'Ready.');}
 $('format').addEventListener('change',()=>{state.format=$('format').value;save();renderFormat();});$('sync').onclick=()=>sync(true);$('feed').onchange=()=>{current().feed=$('feed').value;save();renderRanks();};$('top').onchange=renderRanks;$('filter').oninput=renderRanks;$('refreshDetail').onclick=()=>selected&&scout(selected,true);$('apply').onclick=()=>{try{const s=current();s.manual=parseManual($('manual').value);s.manualSource=$('manualSource').value.trim();s.mode='manual';s.feed='manual';$('feed').value='manual';save();renderRanks();$('manualStatus').textContent='Imported '+s.manual.length+' Pokémon.';}catch(e){$('manualStatus').textContent=e.message;}};$('useApi').onclick=()=>{current().mode='api';current().feed='auto';$('feed').value='auto';save();renderRanks();};$('teamName').oninput=()=>{current().teamName=$('teamName').value;save();};$('remove').onclick=()=>{const p=current().team[slot];if(!p.name.trim())return;if(!confirm('Remove '+p.name+' from your team?'))return;current().team[slot]=blank();save();renderTeam();$('teamTip').textContent='Pokémon removed. Choose a new teammate.';};
