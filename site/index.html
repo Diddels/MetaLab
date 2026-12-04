@@ -35,6 +35,7 @@ details{border:1px solid var(--line);background:var(--control);border-radius:13p
 #selectedAbility{margin:12px 0}#selectedAbility select{width:100%}.ability-hint{margin:5px 0 8px;font-size:12px}.mega-ability{display:grid;gap:3px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}.mega-ability strong{color:var(--accent)}.mega-ability small{font-size:11px}.slot-ability{font-size:11px;overflow-wrap:anywhere;color:var(--muted)}.ability-row{display:grid;gap:3px;padding:8px 0;border-bottom:1px solid var(--line)}.ability-row small{font-size:12px}#statsAbility{margin:14px 0}
 
 #selectedItem{margin:12px 0;display:grid;gap:6px}#selectedItem input,#selectedItem select{width:100%}.item-hint,.item-source{font-size:12px;margin:2px 0;line-height:1.45}.item-sprite{width:20px;height:20px;display:inline-flex;flex:0 0 20px;align-items:center;justify-content:center;vertical-align:middle;margin-right:3px}.item-sprite img{max-width:100%;max-height:100%;object-fit:contain}.slot-item{display:flex;align-items:center;gap:2px}.item-history-row{display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid var(--line);font-size:13px}.item-history-row strong{margin-left:auto}#statsItems{margin:14px 0}
+.item-history-info{display:grid;gap:2px}.item-history-info small{font-size:11px}
 </style></head><body><main>
 <header class="masthead"><div class="brand"><div class="brandmark" aria-hidden="true">M<span>✦</span></div><div><h1>Meta<span>Lab</span></h1><p>Pokémon Champions · Build. Learn. Battle.</p></div></div><div class="header-actions"><span class="badge">M-D · M-9</span><button id="theme" type="button" aria-pressed="false">☾ Dark mode</button><small>v0.3 preview 12</small></div></header>
 <nav class="nav" aria-label="Main menu"><button data-view="stats" type="button" aria-current="page"><span aria-hidden="true">▥</span> Stats</button><button data-view="building" type="button"><span aria-hidden="true">＋</span> Building</button><button data-view="damage" type="button"><span aria-hidden="true">⚡</span> Damage Calculator</button><button data-view="coach" type="button"><span aria-hidden="true">✦</span> AI Coach</button></nav>
@@ -275,12 +276,61 @@ function itemForms(name){
 }
 function availableItems(name){return [...new Set([...REGULAR_ITEMS,...itemForms(name).map(f=>f.stone)])];}
 function canonicalItem(value){return ITEM_INDEX.get(id(value))||'';}
+
+let itemArchive={datasets:[],errors:[]};
+let itemArchiveStatus='pending';
+const archiveIndex=new Map();
+function indexItemArchive(data){
+ archiveIndex.clear();
+ for(const dataset of data.datasets){
+  if(!['Doubles','Singles'].includes(dataset.format)||typeof dataset.month!=='string'||!dataset.rows||typeof dataset.source!=='string')continue;
+  const reg=dataset.legacy?'SV '+(dataset.source.includes('regh')?'Reg H':'Reg I'):'M-'+(dataset.source.match(/regm([abc])/i)?.[1]||'?').toUpperCase();
+  const label=reg+' '+dataset.month+(dataset.source.endsWith('bo3')?' BO3':'')+' · '+dataset.cutoff;
+  for(const [name,items] of Object.entries(dataset.rows)){
+   const form=exactForm(name);if(!form||!Array.isArray(items))continue;
+   const key=dataset.format+':'+form.name;
+   if(!archiveIndex.has(key))archiveIndex.set(key,[]);
+   for(const pair of items){
+    if(!Array.isArray(pair))continue;
+    const item=canonicalItem(pair[0]),pct=Number(pair[1]);
+    if(item&&Number.isFinite(pct)&&pct>0&&pct<=100)archiveIndex.get(key).push([item,pct,label,!!dataset.legacy]);
+   }
+  }
+ }
+}
 function historicalItems(name,format){
- if(format!=='Doubles')return [];
  const form=exactForm(name);if(!form)return [];
- const record=HISTORICAL_ITEMS[form.name];if(!record)return [];
  const allowed=new Set(availableItems(name).map(id));
- return record.items.filter(([item])=>allowed.has(id(item)));
+ const record=format==='Doubles'?HISTORICAL_ITEMS[form.name]:null;
+ const rows=[...(record?.items||[]).map(([item,pct])=>[item,pct,record.fallback?'M-C monthly fallback':'M-C replay sample',false]),...(archiveIndex.get(format+':'+form.name)||[])];
+ const best=new Map();
+ for(const row of rows){
+  const [item,pct,label,legacy]=row,key=id(item);
+  if(!allowed.has(key))continue;
+  const old=best.get(key);
+  // Retain Champions evidence before older-game evidence; never pool overlapping sample shares.
+  if(!old||(old[3]&&!legacy)||(old[3]===legacy&&pct>old[1]))best.set(key,row);
+ }
+ return [...best.values()].sort((a,b)=>Number(a[3])-Number(b[3])||b[1]-a[1]||a[0].localeCompare(b[0]));
+}
+function historicalSourceNote(list,format){
+ const n=itemArchive.datasets.length;
+ let scope=n?n+' archived format/month samples loaded.':itemArchiveStatus==='pending'?'Additional historical archives loading.':'Additional archives unavailable; the embedded M-C VGC snapshot is retained.';
+ if(itemArchive.errors.length)scope+=' Some archive sources failed.';
+ if(!list.length)return 'No matching past '+format.toLowerCase()+' item sample for this form. '+scope;
+ return 'Historical evidence only: highest share in an available Champions sample, or older Scarlet/Violet sample if no Champions evidence for that item. Not current M-D usage. '+scope;
+}
+async function loadItemArchive(){
+ if(location.protocol==='file:'){itemArchiveStatus='unavailable';return;}
+ try{
+  const res=await fetch('./history-items.json',{cache:'no-cache',signal:AbortSignal.timeout(15000)});
+  if(!res.ok)throw Error('HTTP '+res.status);
+  const data=await res.json();
+  if(data.version!==1||!Array.isArray(data.datasets)||!Array.isArray(data.errors))throw Error('Invalid item archive');
+  itemArchive=data;indexItemArchive(data);itemArchiveStatus='loaded';
+ }catch(e){itemArchiveStatus='unavailable';}
+ if(!$('selectedItem').contains(document.activeElement))renderItemControl();
+ if(selected)renderHistoricalItems($('statsItems'),selected.name);
 }
 function itemHint(item){
  if(ALL_MEGA_STONES.some(s=>id(s)===id(item)))return 'Enables the corresponding Mega Evolution for a compatible Pokémon.';
@@ -316,7 +366,7 @@ function renderItemControl(){
   add(select,'','No held item');
   const group=(title,rows)=>{const g=el('optgroup');g.label=title;for(const [name,label] of rows){if(used.has(id(name))||(!id(name).includes(q)&&id(name)!==id(p.item)))continue;add(g,name,label);}if(g.children.length)select.append(g);};
   group('Compatible Mega Stones',options.filter(n=>stones.has(id(n))).map(n=>[n,n]));
-  group('Historical M-C usage · VGC',previous.map(([name,pct])=>[name,name+' · '+pct+'%']));
+  group('Historical Champions usage',previous.filter(r=>!r[3]).map(([name,pct,label])=>[name,name+' · '+pct+'% ('+label+')']));group('Older game usage · Scarlet/Violet',previous.filter(r=>r[3]).map(([name,pct,label])=>[name,name+' · '+pct+'% ('+label+')']));
   group('Other available items',options.map(n=>[n,n]));
   if(p.item&&!used.has(id(p.item))){const o=el('option',p.item+' (review saved item)');o.value=p.item;select.append(o);}
   select.value=options.find(n=>id(n)===id(p.item))||p.item||'';
@@ -324,16 +374,15 @@ function renderItemControl(){
  };
  search.oninput=fill;
  select.onchange=()=>{if(!changeHeldItem(p,select.value)){fill();return;}save();renderTeam();$('teamTip').textContent=displayName(p.name)+' · '+(p.item||'No held item');$('field-item')?.focus();};
- source.textContent=state.format!=='Doubles'?'Historical Singles item usage is not loaded. All available items remain selectable.':previous.length?'Past VGC item shares · M-C · Dec 4 replay snapshot'+(record?.fallback?' (monthly-data fallback).':'. Not current M-D usage.'):'No matching historical item sample for this form. Choose any available item below.';
+ source.textContent=historicalSourceNote(previous,state.format);
  const link=el('a','Item reference ↗');link.href='https://www.pokemon-zone.com/champions/items/';link.target='_blank';link.rel='noopener noreferrer';
  root.append(lab,search,select,hint,source,link);fill();
 }
 function renderHistoricalItems(root,name){
  root.replaceChildren();const list=historicalItems(name,state.format);
  root.append(el('h3','Previously used held items'));
- if(!list.length){root.append(el('p','No matching past '+state.format.toLowerCase()+' item sample for this form.'));return;}
- root.append(el('p','M-C VGC · Dec 4 replay snapshot · historical, not current usage. Only items in the current catalogue are shown.'));
- for(const [item,pct] of list.slice(0,8)){const row=el('div',undefined,'item-history-row');row.append(itemSprite(item),el('span',item),el('strong',pct+'%'));root.append(row);}
+ root.append(el('p',historicalSourceNote(list,state.format)));if(!list.length)return;
+ for(const [item,pct,label] of list.slice(0,10)){const row=el('div',undefined,'item-history-row'),info=el('span',undefined,'item-history-info');info.append(el('span',item),el('small',label));row.append(itemSprite(item),info,el('strong',pct+'%'));root.append(row);}
 }
 
 function renderFormControl(card,p,i){
@@ -560,6 +609,6 @@ function renderDetail(rows){const groups=new Map();for(const r of rows){const ca
 function renderFormat(){const s=current();$('format').value=state.format;$('feed').value=s.feed||'auto';renderBoard();$('manual').value=s.manual.map(r=>r.position+'. '+r.name+(r.usage==null?'':' '+r.usage+'%')).join('\n');$('manualSource').value=s.manualSource;$('manualStatus').textContent='';$('filter').value='';slot=0;$('editPanel').open=false;$('teamTip').textContent='Pick Pokémon from the list, or tap a team card to edit it.';selected=null;$('statsVariant').replaceChildren();$('statsAbility').replaceChildren();$('statsItems').replaceChildren();request++;$('detailTitle').textContent='Pokémon stats';$('detailStatus').textContent='Select a Pokémon from the rankings to see popular moves, items and other recorded choices.';$('detail').replaceChildren();$('refreshDetail').disabled=true;renderRanks();renderTeam();showStatus(s.fetched?'Cached rankings available.':'Ready.');}
 $('format').addEventListener('change',()=>{state.format=$('format').value;save();renderFormat();});$('sync').onclick=()=>sync(true);$('feed').onchange=()=>{current().feed=$('feed').value;save();renderRanks();};$('filter').oninput=renderRanks;$('refreshDetail').onclick=()=>selected&&scout(selected,true);$('apply').onclick=()=>{try{const s=current();s.manual=parseManual($('manual').value);s.manualSource=$('manualSource').value.trim();s.mode='manual';s.feed='manual';$('feed').value='manual';save();renderRanks();$('manualStatus').textContent='Imported '+s.manual.length+' Pokémon.';}catch(e){$('manualStatus').textContent=e.message;}};$('useApi').onclick=()=>{current().mode='api';current().feed='auto';$('feed').value='auto';save();renderRanks();};$('teamName').oninput=()=>{current().teamName=$('teamName').value;save();};$('remove').onclick=()=>{const p=current().team[slot];if(!p.name.trim())return;if(!confirm('Remove '+p.name+' from your team?'))return;current().team[slot]=blank();save();renderTeam();$('teamTip').textContent='Pokémon removed. Choose a new teammate.';};
 $('export').onclick=()=>{const s=current(),data={version:1,regulation:'M-D',format:state.format,teamName:s.teamName,team:s.team};const u=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=el('a');a.href=u;a.download='metalab-team.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};$('importBtn').onclick=()=>$('importFile').click();$('importFile').onchange=async()=>{const f=$('importFile').files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d.regulation!=='M-D'||!['Doubles','Singles'].includes(d.format)||!Array.isArray(d.team)||d.team.length!==6)throw Error('Expected a MetaLab M-D team with six slots');const s=state[d.format];s.team=d.team.map(p=>Object.fromEntries(fields.map(([k])=>[k,typeof p?.[k]==='string'?p[k]:''])));s.teamName=typeof d.teamName==='string'?d.teamName:'';state.format=d.format;save();renderFormat();showStatus('Team imported.');}catch(e){showStatus('Import failed: '+e.message);}finally{$('importFile').value='';}};
-initUI();renderFormat();
+initUI();renderFormat();loadItemArchive();
 if(location.protocol!=='file:'){sync(true);setInterval(()=>sync(false),60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync(false);});}
 </script></body></html>
