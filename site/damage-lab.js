@@ -25,7 +25,7 @@ function engine(){
 }
 function engineSpecies(name){
  const g=engine(),f=exactForm(name);if(!f)throw Error('Unknown form: '+name);
- const direct=[f.name,aliases[f.name],f.name.replace(/-Mega-([XYZ])$/,'-Mega-$1')].filter(Boolean);
+ const direct=[f.name,aliases[f.name],f.name.replace(/-Mega-([XYZ])$/,'-Mega-$1')].filter(Boolean);if(['Tatsugiri-Droopy','Tatsugiri-Stretchy'].includes(f.name))direct.push('Tatsugiri');
  if(f.cosmetic||f.name.startsWith('Alcremie-')||/^Squawkabilly-/.test(f.name))direct.push(formsFor(f.name)[0].name);
  for(const n of direct){const s=g.species.get(id(n));if(s?.baseStats)return s;}
  throw Error('Engine species data unavailable for '+displayName(name));
@@ -118,26 +118,26 @@ function combatant(key,title){
  const p=lab[key],card=el('section',undefined,'lab-combatant '+(key==='d'?'lab-defense':'lab-offense'));
  const head=el('div',undefined,'lab-poke-head');head.append(pokemonSprite(p.name,'','team'),el('h3',title+' · '+displayName(p.name)));card.append(head);
  for(const t of exactForm(p.name)?.types||[])card.append(typePill(t));
- const change=q=>{lab[key]=q;if(key==='a')lab.move='';if(key==='second')lab.move2='';renderDamageLab();};
+ const change=q=>{lab[key]=q;if(key==='a')lab.move='';if(key==='second')lab.move2='';lab.solution=null;lab.matrix=null;renderDamageLab();};
  card.append(speciesControl(p,change));
  const team=current().team.map((x,i)=>[String(i),x.name?'Slot '+(i+1)+' · '+displayName(x.name):'']).filter(x=>x[1]);
  card.append(selectControl('Load from my team',[['','Choose a team member…'],...team],p.sourceSlot>=0?String(p.sourceSlot):'',v=>{if(v!=='')change(fromTeam(Number(v)));}));
  const h=btn('Load historical choices',()=>change(loadHistory(p)));card.append(h,el('small','Historical choices + role template; not a verified complete M-D set.'));
  const g=el('div',undefined,'lab-grid');
  const ability=exactForm(p.name)?.stone?megaAbilities(p.name):abilityOptions(p.name);
- g.append(selectControl('Ability',[['','Unspecified / none'],...ability.map(a=>[a,a])],exactForm(p.name)?.stone?ability[0]:p.ability,v=>{p.ability=v;updateOutput();}),selectControl('Item',[['','None'],...availableItems(p.name).map(n=>[n,n])],p.item,v=>{if(changeHeldItem(p,v))renderDamageLab();}),selectControl('Nature',Object.keys(NATURES).map(n=>[n,natureLabel(n)]),natureName(p.nature)||'Hardy',v=>{p.nature=v;updateOutput();}),numberControl('Current HP %',p.hp||100,1,100,v=>{p.hp=v;updateOutput();}),selectControl('Status',[['','None'],['brn','Burn'],['par','Paralysis'],['psn','Poison'],['tox','Bad poison'],['slp','Sleep'],['frz','Freeze']],p.status,v=>{p.status=v;updateOutput();}),checkControl('Conditional ability active',p.abilityOn,v=>{p.abilityOn=v;updateOutput();}));
+ g.append(selectControl('Ability',[['','Unspecified / none'],...ability.map(a=>[a,a])],exactForm(p.name)?.stone?ability[0]:p.ability,v=>{p.ability=v;updateOutput();}),selectControl('Item',[['','None'],...availableItems(p.name).map(n=>[n,n])],p.item,v=>{if(changeHeldItem(p,v)){lab.solution=null;lab.matrix=null;renderDamageLab();}}),selectControl('Nature',Object.keys(NATURES).map(n=>[n,natureLabel(n)]),natureName(p.nature)||'Hardy',v=>{p.nature=v;updateOutput();}),numberControl('Current HP %',p.hp||100,1,100,v=>{p.hp=v;updateOutput();}),selectControl('Status',[['','None'],['brn','Burn'],['par','Paralysis'],['psn','Poison'],['tox','Bad poison'],['slp','Sleep'],['frz','Freeze']],p.status,v=>{p.status=v;updateOutput();}),checkControl('Conditional ability active',p.abilityOn,v=>{p.abilityOn=v;updateOutput();}));
  card.append(g);
  const detail=el('details');detail.append(el('summary','Stat Points, stages and moves'));
  const points=parseSP(p.sp||'')||[0,0,0,0,0,0],spGrid=el('div',undefined,'lab-grid'),note=el('small',points.reduce((a,b)=>a+b,0)+' / 66 points');
  fields6.forEach((s,i)=>spGrid.append(numberControl(s,points[i],0,32,v=>{const next=parseSP(p.sp||'')||points.slice();next[i]=v;p.sp=next.join(' / ');note.textContent=next.reduce((a,b)=>a+b,0)+' / 66 points'+(validSP(next)?'':' · Invalid');updateOutput();})));
- detail.append(spGrid,note,selectControl('Role template',[['','Choose preset…'],...ROLE_SPREADS.map(r=>[r.id,r.label])],'',v=>{if(v&&applyRoleSpread(p,v))renderDamageLab();}));
+ detail.append(spGrid,note,selectControl('Role template',[['','Choose preset…'],...ROLE_SPREADS.map(r=>[r.id,r.label])],'',v=>{if(v&&applyRoleSpread(p,v)){lab.solution=null;lab.matrix=null;renderDamageLab();}}));
  const boosts=el('div',undefined,'lab-grid');fields6.slice(1).forEach((s,i)=>boosts.append(numberControl(s+' stage',p.stages?.[i]||0,-6,6,v=>{p.stages??=[0,0,0,0,0];p.stages[i]=v;updateOutput();})));detail.append(boosts);
  for(const k of MOVE_FIELDS)detail.append(selectControl('Move '+k.slice(-1),[['','Empty'],...learnableMoves(p.name).map(n=>[n,n])],p[k],v=>{if(chooseMove(p,k,v)){if(key==='a')lab.move='';if(key==='second')lab.move2='';renderDamageLab();}}));
  card.append(detail);return card;
 }
 function chosenMove(p,key){
  const options=[...new Set(MOVE_FIELDS.map(k=>p[k]).filter(n=>moveInfo(n)?.category!=='status'&&learnableMoves(p.name).includes(n)))];
- if(!options.includes(lab[key]))lab[key]=options[0]||'';
+ const legal=learnableMoves(p.name).filter(n=>moveInfo(n)?.category!=='status');if(!legal.includes(lab[key]))lab[key]=options[0]||legal[0]||'';
  return lab[key];
 }
 function moveControl(p,key,label){
@@ -170,7 +170,7 @@ function comparison(root){
  root.append(selectControl('Compare',[['moves','Four moves / reverse'],['items','Held items'],['natures','Natures'],['mega','Regular vs Mega'],['speed','Speed']],kind,v=>{lab.comparison=v;renderResults();}));
  if(kind==='moves'){root.append(el('h3','Your attacks'));for(const n of bestMoves(lab.a))renderDamageRow(root,lab.a,lab.d,n);root.append(el('h3','Incoming attacks'));for(const n of bestMoves(lab.d))renderDamageRow(root,lab.d,lab.a,n,true);return;}
  if(kind==='speed'){const r=damage(lab.a,lab.d,m,lab.battle);if(r.ok)compareSpeed(root,r);else root.append(el('p',r.error));return;}
- const options=kind==='items'?['',...new Set([lab.a.item,...recommendItems(lab.a,[],'',lab.battle.format).slice(0,6).map(x=>x.item),'Life Orb','Choice Band','Choice Specs'])].filter(n=>n&&availableItems(lab.a.name).includes(n)):kind==='natures'?[...new Set([lab.a.nature||'Hardy','Adamant','Jolly','Modest','Timid','Brave','Quiet'])]:[preMegaName(lab.a.name),...itemForms(lab.a.name).map(f=>f.name)];
+ const options=kind==='items'?['',...new Set([lab.a.item,...recommendItems(lab.a,[],'',lab.battle.format).slice(0,6).map(x=>x.item),'Life Orb','Choice Band','Choice Specs'])].filter(n=>!n||availableItems(lab.a.name).includes(n)):kind==='natures'?[...new Set([lab.a.nature||'Hardy','Adamant','Jolly','Modest','Timid','Brave','Quiet'])]:[preMegaName(lab.a.name),...itemForms(lab.a.name).map(f=>f.name)];
  for(const v of options){
   const q=copy(lab.a);if(kind==='items'){if(!changeHeldItem(q,v))continue;}else if(kind==='natures')q.nature=v;else {const form=exactForm(v);if(!form||!applyForm(q,form))continue;}
   root.append(el('h4',v?kind==='mega'?displayName(v):v:'No item'));renderDamageRow(root,q,lab.d,m);
@@ -219,12 +219,25 @@ function savedPanel(root){
  const box=el('details');box.append(el('summary','Saved benchmarks ('+saved.length+')'),btn('Save current matchup',saveBenchmark));
  saved.forEach((s,i)=>{const row=el('div',undefined,'lab-saved');row.append(el('span',s.title||'Saved matchup'),btn('Load',()=>{lab.a=copy(s.a);lab.d=copy(s.d);lab.battle=copy(s.battle);lab.move=s.move;lab.goal=s.goal||'survive';lab.solution=null;renderDamageLab();}),btn('Delete',()=>{saved.splice(i,1);setStore('metalab-benchmarks-v1',saved);renderResults();}));box.append(row);});root.append(box);
 }
+function evaluateBenchmark(s,q){
+ const incoming=s.d?.name===q.name&&s.goal==='survive';
+ const outgoing=s.a?.name===q.name&&['ko','speed'].includes(s.goal);
+ if(!incoming&&!outgoing)return null;
+ const r=incoming?damage(s.a,q,s.move,s.battle):damage(q,s.d,s.move,s.battle);
+ return {r,pass:r.ok&&(incoming?r.max<r.hp:s.goal==='ko'?r.min>=r.hp:s.battle.trick?r.speedA<r.speedD:r.speedA>r.speedD)};
+}
 function multiBenchmarks(root){
- const matches=saved.filter(s=>s.d?.name===lab.d.name&&s.move);
- root.append(el('p','Checks your current defender against all saved incoming attacks targeting this same form. Each saved attacker and field is preserved.'));
- if(!matches.length){root.append(el('p','Save incoming matchups for '+displayName(lab.d.name)+' first.'));return;}
- for(const s of matches){const r=damage(s.a,lab.d,s.move,s.battle);root.append(el('div',(r.ok?(r.max<r.hp?'PASS · ':'FAIL · ')+r.summary:'Unavailable · '+r.error),'lab-saved'));}
- root.append(el('small','This checks multiple objectives; it does not yet search for a globally optimal spread satisfying them all.'));
+ const q=lab.d,matches=saved.filter(s=>s.move&&((s.d?.name===q.name&&s.goal==='survive')||(s.a?.name===q.name&&['ko','speed'].includes(s.goal))));
+ root.append(el('p','Save survival, KO or Speed goals for the same Pokémon. The current defender is the Pokémon whose build is evaluated against all saved objectives.'));
+ if(!matches.length){root.append(el('p','Save Optimize matchups for '+displayName(q.name)+' first.'));return;}
+ for(const s of matches){const v=evaluateBenchmark(s,q);root.append(el('div',v.r.ok?(v.pass?'PASS · ':'FAIL · ')+v.r.summary:'Unavailable · '+v.r.error,'lab-saved'));}
+ root.append(btn('Find a shared role-based spread',()=>{
+  const choices=[q,...ROLE_SPREADS.map(r=>({...q,role:r.role,sp:r.points.join(' / ')}))],natures=[...new Set([q.nature||'Hardy',...natureSuggestions(q,current().archetype||''),'Adamant','Jolly','Modest','Timid','Bold','Calm','Brave','Quiet','Relaxed','Sassy'])];
+  let best=null,checked=0;for(const base of choices)for(const nature of natures){const p={...base,nature};checked++;const values=matches.map(s=>evaluateBenchmark(s,p));if(values.every(v=>v?.pass)){best={q:p,summary:'All '+matches.length+' saved objectives pass within the searched role-template and nature candidates. Held item fixed.'};break;}if(best)break;}
+  lab.solution=best||{error:'No shared spread found in '+checked+' role-template/nature candidates. This is not an exhaustive search.'};renderResults();
+ },'primary'));
+ solutionPanel(root,lab.solution,'d');
+ root.append(el('small','Shared search tests role templates and natures, not all legal 66-point combinations or items.'));
 }
 function teamMatrix(root){
  root.append(el('p','Your six saved builds versus up to 20 ranked species. Opponents are generic role templates with historical move choices where available; not observed M-D complete sets.'));
@@ -268,6 +281,16 @@ function applyTeamChange(i,patch,reason){
  if(patch.role!==undefined)next.role=patch.role;
  next.threatDamage='';undo={format:state.format,index:i,old:copy(p),applied:JSON.stringify(next)};current().team[i]=next;slot=i;save();renderTeam();showView('building');$('editPanel').open=true;$('teamTip').textContent=reason+' applied to '+displayName(next.name)+'.';renderCoachTips();$('editPanel').scrollIntoView({block:'start',behavior:'smooth'});
 }
+function inferArchetype(team){
+ const active=team.filter(p=>p.name),hasMove=n=>active.some(p=>MOVE_FIELDS.some(k=>id(p[k])===id(n))),hasAbility=n=>active.some(p=>p.ability===n||megaAbilities(p.name).includes(n));
+ if(hasMove('Trick Room'))return 'trickroom';
+ if(hasAbility('Drizzle')||hasMove('Rain Dance'))return 'rain';
+ if(hasAbility('Drought')||hasMove('Sunny Day'))return 'sun';
+ if(hasAbility('Sand Stream')||hasMove('Sandstorm'))return 'sand';
+ if(hasAbility('Snow Warning')||hasMove('Snowscape'))return 'snow';
+ if(['Grassy Surge','Psychic Surge','Electric Surge','Misty Surge'].some(hasAbility))return 'terrain';
+ return active.length>=3?'balance':'';
+}
 function inferRole(p,teamStyle){
  if(p.role)return p.role;const ms=MOVE_FIELDS.map(k=>moveInfo(p[k])).filter(Boolean);
  if(ms.some(m=>m.name==='Trick Room'))return 'trickroomsupport';
@@ -284,7 +307,7 @@ function renderCoachTips(){
   const head=el('div',undefined,'tip-head');head.append(el('strong','✦ Coach tips · rules preview'),checkControl('Show tips',coachEnabled,v=>{coachEnabled=v;setStore('metalab-coach-tips',v);renderCoachTips();}));root.append(head);
   if(undo?.format===state.format&&JSON.stringify(current().team[undo.index])===undo.applied)root.append(btn('Undo last applied tip',()=>{current().team[undo.index]=undo.old;slot=undo.index;undo=null;save();renderTeam();renderCoachTips();}));
   if(!coachEnabled)continue;
-  const team=current().team,style=current().archetype||'';
+  const team=current().team,style=current().archetype||inferArchetype(team);if(style)root.append(el('small',(current().archetype?'Selected archetype: ':'Detected possible archetype: ')+(TEAM_STYLES[style]||style)));
   const tips=[];
   team.forEach((p,i)=>{
    if(!p.name)return;const role=inferRole(p,style),spread=ROLE_SPREADS.find(x=>x.role===role),points=parseSP(p.sp||'');
