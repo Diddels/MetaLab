@@ -746,7 +746,7 @@ function renderRoleSpreads(root,p){
  sel.id='role-spread';lab.htmlFor=sel.id;
  const none=el('option','Custom / choose a preset…');none.value='';sel.append(none);
  for(const x of ROLE_SPREADS){const o=el('option',x.label);o.value=x.id;sel.append(o);}
- sel.value=matchingRoleSpread(p)||'';
+ sel.value=matchingRoleSpread(p)||ROLE_SPREADS.find(x=>x.role===p.role)?.id||'';
  const hint=el('p',undefined,'spread-hint'),apply=btn('Apply spread',()=>{
   if(!applyRoleSpread(p,sel.value))return;
   $('field-sp').value=p.sp;save();renderItemControl();renderSP();renderNatureControl();renderMoveControl();renderBuildStats();renderBuildRole();
@@ -758,7 +758,7 @@ function renderRoleSpreads(root,p){
   hint.textContent=x?spreadSummary(x.points)+' · '+x.why:'Choose a role template or edit the six stats manually.';
   apply.disabled=!x||!p.name?.trim();
  };
- sel.onchange=refresh;box.append(lab,sel,hint,apply,el('small','Presets use 66 Stat Points. Applying one replaces your current spread and updates the item advisor role, but never changes nature, moves or item. Templates are not matchup-optimized.'));root.append(box);refresh();
+ sel.onchange=refresh;box.append(lab,sel,hint,apply,el('small','Applies 66 points. Your nature, moves and item stay unchanged. These are starting templates, not optimized spreads.'));root.append(box);refresh();
  return ()=>{sel.value=matchingRoleSpread(p)||'';refresh();};
 }
 
@@ -952,7 +952,7 @@ function moveDetail(root,name){
 function renderMoveControl(){
  const root=$('selectedMoves');root.replaceChildren();const p=current().team[slot];if(!p?.name.trim())return;
  const legal=learnableMoves(p.name),past=historicalMoves(p.name,state.format),ranked=roleMoves(p,state.format,current().archetype||'');
- root.append(el('h3','Moves · '+MOVE_FIELDS.filter(k=>p[k]).length+'/4'),el('p',legal.length+' moves in the starting form’s Champions learnset. Mega Evolution does not change the selected moves.'));
+ root.append(el('h3','Choose four moves · '+MOVE_FIELDS.filter(k=>p[k]).length+'/4'),el('p','Pick moves from '+legal.length+' learnable options.'));
  if(!legal.length){root.append(el('p','No learnset available for this form.'));return;}
  const filters=el('div',undefined,'move-filters'),q=el('input');q.type='search';q.placeholder='Search moves…';q.setAttribute('aria-label','Filter moves');
  const cat=el('select');cat.setAttribute('aria-label','Move damage category');
@@ -979,10 +979,10 @@ function renderMoveControl(){
  };
  MOVE_FIELDS.forEach((k,i)=>{
   const box=el('div',undefined,'move-slot'),label=el('label','Move '+(i+1)),select=el('select'),info=el('div',undefined,'move-detail');select.id='field-'+k;label.htmlFor=select.id;
-  select.onchange=()=>{if(!chooseMove(p,k,select.value)){fill();return;}save();fill();renderItemControl();checkTeam();root.querySelector('h3').textContent='Moves · '+MOVE_FIELDS.filter(x=>p[x]).length+'/4';};
+  select.onchange=()=>{if(!chooseMove(p,k,select.value)){fill();return;}save();fill();renderItemControl();checkTeam();root.querySelector('h3').textContent='Choose four moves · '+MOVE_FIELDS.filter(x=>p[x]).length+'/4';};
   box.append(label,select,info);list.append(box);inputs.push([k,select,info]);
  });
- root.append(list,el('small','Role suggestions are heuristic, not a complete optimized set. Historical percentages describe individual choices in M-C, not current M-D usage. Status moves are disabled with Assault Vest; existing incompatible moves are flagged.'));
+ const explanation=el('details');explanation.append(el('summary','About move suggestions'),el('small','Role suggestions are starting points, not optimized sets. Historical percentages describe individual choices in M-C, not current M-D usage. Assault Vest disables status moves.'));root.append(list,explanation);
  const ref=el('a','Champions move reference ↗');ref.href='https://www.pokemon-zone.com/champions/moves/';ref.target='_blank';ref.rel='noopener noreferrer';root.append(ref);
  q.oninput=fill;cat.onchange=fill;fill();
 }
@@ -1029,7 +1029,7 @@ function openBuildEditor(i,step=0){
  slot=i;builderMode='edit';buildStep=step;renderTeam();$('editPanel').scrollIntoView({block:'nearest',behavior:'smooth'});return true;
 }
 function showBuilderPicker(){
- builderMode='pick';buildStep=0;renderBuildWizard();$('pickSearch').focus();
+ builderMode='pick';buildStep=0;renderBuildWizard();if(firstFreeSlot(current().team)>=0)$('pickSearch').focus();else $('slots').querySelector('.slot.active')?.focus();
 }
 function renderBuildRole(){
  const root=$('buildRole'),p=current().team[slot];root.replaceChildren();if(!p?.name.trim())return;
@@ -1048,8 +1048,8 @@ function renderBuildReview(){
 }
 function renderBuildWizard(){
  const p=current().team[slot],state=buildWizardState(builderMode,buildStep,!!p?.name.trim());builderMode=state.mode;buildStep=state.step;
- const editing=builderMode==='edit';$('builderPicker').hidden=editing;$('editPanel').hidden=!editing;$('editPanel').open=editing;
- $('build-add').disabled=firstFreeSlot(current().team)<0;
+ const editing=builderMode==='edit',full=firstFreeSlot(current().team)<0;$('builderPicker').hidden=editing||full;$('editPanel').hidden=!editing;$('editPanel').open=editing;
+ $('build-add').disabled=full;$('build-add').textContent=full?'✓ Team full':'＋ Add Pokémon';
  if(!editing)return;
  const head=$('buildSelected');head.replaceChildren();const info=el('div');info.append(el('small','EDITING SLOT '+(slot+1)),el('h2',displayName(p.name)));for(const t of exactForm(p.name)?.types||[])info.append(typePill(t));head.append(pokemonSprite(p.name,'','team'),info,btn('Done editing',showBuilderPicker));
  const steps=$('buildSteps');steps.replaceChildren();
