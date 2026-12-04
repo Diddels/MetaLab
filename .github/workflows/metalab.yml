@@ -51,6 +51,11 @@ jobs:
         with:
           path: site/history-items.json
           key: metalab-item-history-v1-${{ github.run_id }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build and verify Champions damage engine
+        run: bash build_damage_engine.sh || { rm -rf site/vendor; echo "::warning::Damage engine unavailable; publishing the remaining builder."; }
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
