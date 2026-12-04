@@ -110,7 +110,7 @@ function calculationReady(){
 }
 function calculateNow(){
  if(!calculationReady())return;
- lab.calculated=true;lab.resultTab='main';renderResults();
+ lab.calculated=true;lab.resultTab='main';if(lab.mode==='team'&&lab.teamMode==='matrix')computeMatrix();if(lab.mode==='optimize'&&lab.goal!=='multi')lab.solution=lab.goal==='item'?itemSearch():searchBenchmark(lab.goal,lab.a,lab.d,lab.move,lab.battle);renderResults();
  $('lab-results')?.scrollIntoView({block:'nearest',behavior:'smooth'});
 }
 function selectControl(label,options,value,fn){
@@ -123,7 +123,7 @@ function speciesControl(p,change){
  const fill=()=>{s.replaceChildren();const placeholder=el('option','Choose Pokémon…');placeholder.value='';s.append(placeholder);const text=id(q.value);for(const n of formNames.filter(n=>!text||id(n).includes(text)||id(displayName(n)).includes(text)||n===p.name)){const o=el('option',displayName(n));o.value=n;s.append(o);}s.value=p.name;};
  q.oninput=fill;s.onchange=()=>change(s.value?calcBuild(s.value):emptyCombatant());box.append(q,s);fill();return box;
 }
-function updateOutput(){clearResults();renderResults();}
+function updateOutput(){clearResults();for(const box of document.querySelectorAll('#damageLab .lab-build-summary')){const p=lab[box.dataset.combatant];if(!p)continue;box.firstElementChild.textContent=(p.nature||'Neutral')+' · '+(p.item||'No item');box.lastElementChild.textContent=spreadSummary(parseSP(p.sp||'')||[0,0,0,0,0,0])||'0 Stat Points';}renderResults();}
 function combatant(key,title){
  const p=lab[key],card=el('section',undefined,'lab-combatant '+(key==='d'?'lab-defense':'lab-offense'));
  const head=el('div',undefined,'lab-poke-head');head.append(p.name?pokemonSprite(p.name,'','team'):el('span',key==='d'?'🛡':'⚔','lab-empty-icon'),el('h3',title+(p.name?' · '+displayName(p.name):'')));card.append(head);
@@ -133,7 +133,7 @@ function combatant(key,title){
  const team=current().team.map((x,i)=>[String(i),x.name?'Slot '+(i+1)+' · '+displayName(x.name):'']).filter(x=>x[1]);
  card.append(selectControl('Load from my team',[['','Choose a team member…'],...team],p.sourceSlot>=0?String(p.sourceSlot):'',v=>{if(v!=='')change(fromTeam(Number(v)));}));
  if(!p.name){card.append(el('p','Pick a Pokémon or load one from your team.','lab-placeholder'));return card;}
- const quick=el('div',undefined,'lab-build-summary');quick.append(el('strong',(p.nature||'Neutral')+' · '+(p.item||'No item')),el('small',spreadSummary(parseSP(p.sp||'')||[0,0,0,0,0,0])||'0 Stat Points'));card.append(quick);
+ const quick=el('div',undefined,'lab-build-summary');quick.dataset.combatant=key;quick.append(el('strong',(p.nature||'Neutral')+' · '+(p.item||'No item')),el('small',spreadSummary(parseSP(p.sp||'')||[0,0,0,0,0,0])||'0 Stat Points'));card.append(quick);
  const advanced=el('details',undefined,'lab-advanced');advanced.append(el('summary','Customize build'));const h=btn('Load historical choices',()=>change(loadHistory(p)));advanced.append(h,el('small','Historical choices + role template; not a verified complete M-D set.'));
  const g=el('div',undefined,'lab-grid');
  const ability=exactForm(p.name)?.stone?megaAbilities(p.name):abilityOptions(p.name);
@@ -226,7 +226,7 @@ function optimize(root){
  
  root.append(el('p','Searches legal Stat Points with fixed remaining stats, nature and item. Raw damage goals assume the hit connects, no Sash/Sturdy/Endure, no residual damage or healing. Complex battle effects may need additional verification.'));
  if(lab.goal==='multi'){multiBenchmarks(root);return;}
- const go=btn('Find benchmark',()=>{go.disabled=true;go.textContent='Checking…';setTimeout(()=>{lab.solution=lab.goal==='item'?itemSearch():searchBenchmark(lab.goal,lab.a,lab.d,lab.move,lab.battle);renderResults();},10);},'primary');root.append(go);
+ 
  solutionPanel(root,lab.solution,['survive','item'].includes(lab.goal)?'d':'a');
 }
 function snapshot(){return {a:copy(lab.a),d:copy(lab.d),move:lab.move,battle:copy(lab.battle),title:displayName(lab.a.name)+' '+lab.move+' → '+displayName(lab.d.name),goal:lab.goal};}
@@ -255,10 +255,11 @@ function multiBenchmarks(root){
  solutionPanel(root,lab.solution,'d');
  root.append(el('small','Shared search tests role templates and natures, not all legal 66-point combinations or items.'));
 }
+function computeMatrix(){const members=current().team.filter(p=>p.name),opponents=groupRankings(chosen().rows,20);const grid=[];
+  for(const p of members){const row={name:p.name,values:[]};for(const opp of opponents){const d=calcBuild(opp.name,'physicalwall');let best=null;for(const m of bestMoves(p)){const r=damage({...p,hp:100},d,m,lab.battle);if(r.ok&&(!best||r.min/r.full>best.min/best.full))best=r;}row.values.push(best?{label:pct(best.min,best.full)+'–'+pct(best.max,best.full),ko:best.min>=best.hp}:null);}grid.push(row);}lab.matrix={opponents,grid};}
 function teamMatrix(root){
  root.append(el('p','Your six saved builds versus up to 20 ranked species. Opponents are generic role templates with historical move choices where available; not observed M-D complete sets.'));
- if(lab.teamMode==='matrix'){root.append(btn('Calculate team vs Top 20',()=>{const members=current().team.filter(p=>p.name),opponents=groupRankings(chosen().rows,20);const grid=[];
-  for(const p of members){const row={name:p.name,values:[]};for(const opp of opponents){const d=calcBuild(opp.name,'physicalwall');let best=null;for(const m of bestMoves(p)){const r=damage({...p,hp:100},d,m,lab.battle);if(r.ok&&(!best||r.min/r.full>best.min/best.full))best=r;}row.values.push(best?{label:pct(best.min,best.full)+'–'+pct(best.max,best.full),ko:best.min>=best.hp}:null);}grid.push(row);}lab.matrix={opponents,grid};renderResults();}));
+ if(lab.teamMode==='matrix'){
  if(lab.matrix){const table=el('table'),head=el('tr');head.append(el('th','Your team'));for(const r of lab.matrix.opponents)head.append(el('th',displayName(r.name)));table.append(head);for(const r of lab.matrix.grid){const tr=el('tr');tr.append(el('th',displayName(r.name)));for(const v of r.values)tr.append(el('td',v?.label||'—',v?.ko?'lab-ko':''));table.append(tr);}root.append(scrollTable(table));}return;}
  root.append(el('h3','Two attackers vs one target'),el('p','Independent attacks against the same starting target. Combined raw range does not simulate turn order, item consumption, stat drops, healing or redirection.'));
  
@@ -302,7 +303,7 @@ function renderDamageLab(reset=false){
  g.append(selectControl('Weather',[['','None'],['Sun','Sun'],['Rain','Rain'],['Sand','Sand'],['Snow','Snow']],b.weather,v=>{b.weather=v;updateOutput();}),selectControl('Terrain',[['','None'],['Grassy','Grassy'],['Electric','Electric'],['Psychic','Psychic'],['Misty','Misty']],b.terrain,v=>{b.terrain=v;updateOutput();}));
  for(const [k,label] of [['reflect','Defender Reflect'],['screen','Defender Light Screen'],['veil','Defender Aurora Veil'],['friend','Defender Friend Guard'],['help','Attacker Helping Hand'],['crit','Critical hit'],['gravity','Gravity'],['tailA','Attacker Tailwind'],['tailB','Defender Tailwind'],['trick','Trick Room (Speed only)'],['singleTarget','Only one spread target']])g.append(checkControl(label,b[k],v=>{b[k]=v;updateOutput();}));
  field.append(g,el('small','Intimidate and other automatic entry abilities are handled by the engine; avoid entering the same stat drop twice.'));root.append(field);
- const go=btn('⚡ Calculate',calculateNow,'primary lab-calculate');go.id='lab-calculate';go.disabled=!calculationReady();root.append(go);
+ const go=btn(lab.mode==='optimize'?'🎯 Find benchmark':matrixOnly?'⚡ Calculate team matchups':'⚡ Calculate damage',calculateNow,'primary lab-calculate');go.id='lab-calculate';go.disabled=!calculationReady();root.append(go);
  const res=el('section');res.id='lab-results';res.hidden=true;root.append(res);const library=el('section',undefined,'lab-library');library.id='lab-library';savedPanel(library);root.append(library);renderResults();
 }
 function applyTeamChange(i,patch,reason){
