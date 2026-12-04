@@ -38,8 +38,10 @@ details{border:1px solid var(--line);background:var(--control);border-radius:13p
 .item-history-info{display:grid;gap:2px}.item-history-info small{font-size:11px}
 
 .item-advisor{margin-top:8px;padding:12px;border:1px solid var(--line);border-radius:12px}.advisor-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.advisor-grid label{display:grid;gap:4px}.advisor-grid select,.advisor-grid input{min-width:0;width:100%}.advisor-results p{font-size:12px}.advisor-row{display:flex;align-items:flex-start;gap:6px;padding:9px 0;border-top:1px solid var(--line)}.advisor-row>div{flex:1;min-width:0;display:grid;gap:4px}.advisor-row small{font-size:12px;line-height:1.4}.advisor-benchmark{font-weight:600}.advisor-row button{flex:none}.item-advisor>small{font-size:11px}@media(max-width:520px){.advisor-grid{grid-template-columns:1fr}}
+
+.spread-presets{display:grid;gap:6px;padding:12px;border:1px solid var(--line);border-radius:12px;margin:10px 0 14px;background:var(--soft)}.spread-presets select{width:100%;min-width:0}.spread-presets .primary{justify-self:start}.spread-hint{margin:2px 0;font-size:13px;font-weight:600}.spread-presets small{font-size:11px;line-height:1.45}
 </style></head><body><main>
-<header class="masthead"><div class="brand"><div class="brandmark" aria-hidden="true">M<span>✦</span></div><div><h1>Meta<span>Lab</span></h1><p>Pokémon Champions · Build. Learn. Battle.</p></div></div><div class="header-actions"><span class="badge">M-D · M-9</span><button id="theme" type="button" aria-pressed="false">☾ Dark mode</button><small>v0.3 preview 13</small></div></header>
+<header class="masthead"><div class="brand"><div class="brandmark" aria-hidden="true">M<span>✦</span></div><div><h1>Meta<span>Lab</span></h1><p>Pokémon Champions · Build. Learn. Battle.</p></div></div><div class="header-actions"><span class="badge">M-D · M-9</span><button id="theme" type="button" aria-pressed="false">☾ Dark mode</button><small>v0.3 preview 14</small></div></header>
 <nav class="nav" aria-label="Main menu"><button data-view="stats" type="button" aria-current="page"><span aria-hidden="true">▥</span> Stats</button><button data-view="building" type="button"><span aria-hidden="true">＋</span> Building</button><button data-view="damage" type="button"><span aria-hidden="true">⚡</span> Damage Calculator</button><button data-view="coach" type="button"><span aria-hidden="true">✦</span> AI Coach</button></nav>
 <div class="context"><label for="format">Battle format</label><select id="format"><option>Doubles</option><option>Singles</option></select><span id="status" role="status" aria-live="polite" class="muted"></span></div>
 <div id="view-stats" class="view"><div class="hero"><div><div class="eyebrow">01 / DISCOVER</div><h2>Meet the meta.</h2><p>Find popular Pokémon and learn what other players use.</p></div><span class="hero-icon" aria-hidden="true">★</span></div><div class="build-grid"><section><div class="eyebrow">POPULAR RIGHT NOW</div><h2>Pokémon rankings</h2><div class="range-menu" aria-label="Ranking pages"><button type="button" data-range="top" data-context="stats" aria-pressed="true">Top 20</button><button type="button" data-range="rest" data-context="stats" aria-pressed="false">Other Pokémon</button></div><p id="statsRangeNote" class="muted"></p><p>Choose a Pokémon to see its most popular moves, held items and more.</p><div class="toolbar"><select id="feed" aria-label="Ranking source"><option value="auto">Automatic rankings</option><option value="cbd">Champions Battle Data</option><option value="metaroll">MetaRoll</option><option value="smogon">Smogon / Showdown</option><option value="limitless">Limitless tournaments</option><option value="seed">December 4 watchlist</option><option value="manual">Manual list</option></select></div><p id="source">No rankings loaded.</p><input id="filter" placeholder="Search Pokémon…" aria-label="Filter Pokémon" style="width:100%;margin-bottom:8px"><div class="ranking-scroll"><table><thead><tr><th>Rank</th><th>Pokémon</th><th></th></tr></thead><tbody id="rankings"></tbody></table></div><p><small>One row per species, ordered by its best listed form. Select a Pokémon to see recorded variant statistics. Top 20 is the main leaderboard. Other Pokémon includes remaining ranks and additional eligible species. A dash means no rank is available. The watchlist is not a verified ranking.</small></p></section><div><section><div class="toolbar"><h2 style="margin:0;flex:1" id="detailTitle">Pokémon stats</h2><button id="refreshDetail" disabled>Refresh details</button></div><p id="detailStatus">Select a Pokémon from the rankings to see popular moves, items and other recorded choices.</p><div id="statsVariant"></div><div id="statsAbility"></div><div id="statsItems"></div><div id="detail" class="details"></div></section></div></div><details><summary>Ranking data &amp; settings</summary><div class="toolbar"><button class="primary" id="sync">Check for updates</button></div><p id="syncNote">Automatic data checks start December 7, 2026, every six hours (00:00 / 06:00 / 12:00 / 18:00 CET). Sources may publish less often.</p><section><h2>Data sources <span class="badge" id="boardState">Seed snapshot</span></h2><p id="boardTime">Your December 4 watchlist is available offline. No live percentages have been invented.</p><div id="sourceCards" class="sourcecards"></div><small>In-game and MetaRoll report the same ranked ladder: not independent samples. Showdown and tournament usage are separate populations. Source errors are shown, never filled with previous-regulation data.</small></section><section><details><summary>Advanced: enter your own rankings</summary><p>Paste one Pokémon per line, in ranking order. Optional percentages are accepted, e.g. <code>1. Examplemon 24.5%</code>. Manual lists are kept separately by format.</p><label for="manualSource">Source / snapshot date</label><input id="manualSource" placeholder="In-game, Dec 4, 2026" style="width:100%"><label for="manual">Ranked Pokémon</label><textarea id="manual" rows="7" placeholder="1. Pokémon name&#10;2. Pokémon name"></textarea><div class="toolbar"><button id="apply">Use manual list</button><button id="useApi">Use automatic source</button></div><small id="manualStatus" role="status"></small></details></section></details></div>
@@ -357,7 +359,7 @@ function itemSprite(item){
  img.onerror=()=>wrap.remove();wrap.append(img);return wrap;
 }
 
-const ITEM_ROLES={'':'Choose a role…',physical:'Physical attacker',special:'Special attacker',mixed:'Mixed attacker',sweeper:'Setup sweeper',pivot:'Defensive pivot',support:'Support / speed control',tank:'Bulky attacker',redirect:'Redirection'};
+const ITEM_ROLES={'':'Choose a role…',physical:'Physical attacker / sweeper',special:'Special attacker / sweeper',bulkyphysical:'Bulky physical attacker',bulkyspecial:'Bulky special attacker',mixed:'Mixed attacker',sweeper:'Setup sweeper',pivot:'Defensive pivot',support:'Support / speed control',fastsupport:'Fast support',physicalwall:'Physical wall',specialwall:'Special wall',tank:'Bulky attacker',redirect:'Redirection',trickroomphysical:'Physical Trick Room attacker',trickroomspecial:'Special Trick Room attacker',trickroomsupport:'Trick Room setter'};
 const TEAM_STYLES={'':'Choose archetype…',balance:'Balance',offense:'Hyper offense',rain:'Rain',sun:'Sun',sand:'Sand',snow:'Snow',trickroom:'Trick Room',terrain:'Terrain offense',bulky:'Bulky offense'};
 const RESIST_ITEMS={Fire:'Occa Berry',Water:'Passho Berry',Electric:'Wacan Berry',Grass:'Rindo Berry',Ice:'Yache Berry',Fighting:'Chople Berry',Poison:'Kebia Berry',Ground:'Shuca Berry',Flying:'Coba Berry',Psychic:'Payapa Berry',Bug:'Tanga Berry',Rock:'Charti Berry',Ghost:'Kasib Berry',Dragon:'Haban Berry',Dark:'Colbur Berry',Steel:'Babiri Berry',Fairy:'Roseli Berry',Normal:'Chilan Berry'};
 const TYPE_BOOST_ITEMS={Normal:'Silk Scarf',Fire:'Charcoal',Water:'Mystic Water',Electric:'Magnet',Grass:'Miracle Seed',Ice:'Never-Melt Ice',Fighting:'Black Belt',Poison:'Poison Barb',Ground:'Soft Sand',Flying:'Sharp Beak',Psychic:'Twisted Spoon',Bug:'Silver Powder',Rock:'Hard Stone',Ghost:'Spell Tag',Dragon:'Dragon Fang',Dark:'Black Glasses',Steel:'Metal Coat',Fairy:'Fairy Feather'};
@@ -384,7 +386,7 @@ function recommendItems(p,team,archetype='',format='Doubles'){
  };
  if(form?.stone){add(form.stone,100,'Required for this Mega form. Changing items means giving up this Mega Evolution.');return [...out.values()];}
  const defensive=goal==='survive'?30:goal==='damage'?-10:0,offensive=goal==='damage'?30:goal==='survive'?-15:0;
- const physical=['physical','mixed'].includes(role),special=['special','mixed'].includes(role),support=['support','pivot','redirect'].includes(role);
+ const physical=['physical','mixed','bulkyphysical','trickroomphysical'].includes(role),special=['special','mixed','bulkyspecial','trickroomspecial'].includes(role),support=['support','pivot','redirect','fastsupport','physicalwall','specialwall','trickroomsupport'].includes(role),bulky=['tank','bulkyphysical','bulkyspecial','trickroomphysical','trickroomspecial'].includes(role),slow=role.startsWith('trickroom')||archetype==='trickroom';
  const moves=[p.move1,p.move2,p.move3,p.move4].filter(Boolean).map(id);
  const statusConflict=moves.some(m=>['protect','detect','substitute','tailwind','trickroom','spore','ragepowder','followme','helpinghand','willowisp','thunderwave','taunt','encore','swordsdance','nastyplot','calmmind','bulkup','dragondance','recover','roost','rest','haze','reflect','lightscreen','auroraveil','wideguard','quickguard','partingshot','strengthsap','leechseed','coaching','yawn'].includes(m));
  const canLock=!statusConflict&&!support&&role!=='sweeper';
@@ -397,21 +399,21 @@ function recommendItems(p,team,archetype='',format='Doubles'){
  }
  for(const t of Object.keys(TYPE_CHART))if(types.length&&typeMultiplier(t,types)>1)add(RESIST_ITEMS[t],42+defensive,'One-use protection against a super-effective '+t+' hit.');
  add('Focus Sash',49+defensive+(archetype==='offense'?12:0),'Full-HP safety net against one otherwise fatal hit.');
- if(role==='tank'||support||['bulky','balance'].includes(archetype)||goal==='survive'){
+ if(bulky||support||['bulky','balance'].includes(archetype)||goal==='survive'){
   add('Sitrus Berry',67+defensive,'Immediate recovery after surviving a hit at half HP or less.');
   add('Leftovers',59+defensive,'Repeated recovery rewards staying on the field.');
   if(format==='Doubles')add('Rocky Helmet',role==='pivot'||role==='redirect'?73+defensive:52+defensive,'Punishes contact attackers; does not reduce their damage.');
  }
- if(canLock&&(!threat||category==='special')&&(role==='tank'||goal==='survive'))add('Assault Vest',70+defensive,'Special bulk; status moves are unavailable.');
+ if(canLock&&(!threat||category==='special')&&(bulky||goal==='survive'))add('Assault Vest',70+defensive,'Special bulk; status moves are unavailable.');
  if(physical||special||role==='sweeper'||goal==='damage'||archetype==='offense'){
   add('Life Orb',67+offensive,'Boosts damaging moves, with HP recoil.');
   if(canLock&&physical)add('Choice Band',72+offensive,'Boosts physical Attack, but locks move choice.');
   if(canLock&&special)add('Choice Specs',72+offensive,'Boosts Special Attack, but locks move choice.');
-  if(canLock&&archetype!=='trickroom')add('Choice Scarf',53+offensive,'Extra Speed in exchange for move flexibility.');
+  if(canLock&&!slow)add('Choice Scarf',53+offensive,'Extra Speed in exchange for move flexibility.');
   for(const t of types)add(TYPE_BOOST_ITEMS[t],66+offensive,'Boosts '+t+' attacks without locking moves; useful if using that type offensively.');
   add('Expert Belt',50+offensive,'Boosts super-effective damage without recoil.');
  }
- if(role==='support'||role==='redirect')add('Mental Herb',78,'One-use protection from Taunt and some other move restrictions.');
+ if(support)add('Mental Herb',78,'One-use protection from Taunt and some other move restrictions.');
  if(moves.some(m=>['reflect','lightscreen','auroraveil'].includes(m)))add('Light Clay',95,'Extends your selected screen moves.');
  if(archetype==='trickroom'&&moves.includes('trickroom'))add('Mental Herb',91,'Helps a Trick Room setter avoid one Taunt.');
  if(role==='pivot'&&format==='Doubles')add('Eject Button',68,'Can bring a teammate in after taking a hit.');
@@ -451,7 +453,7 @@ function renderItemAdvisor(root,p){
   }
  };
  control('Team archetype',TEAM_STYLES,current().archetype||'',v=>current().archetype=v);
- control('Pokémon role',ITEM_ROLES,p.role||'',v=>p.role=v);
+ control('Pokémon role',ITEM_ROLES,p.role||'',v=>{p.role=v;renderSP();});
  control('Main goal',{balanced:'Balanced',survive:'Survive an attack',damage:'Increase damage'},p.itemGoal||'balanced',v=>p.itemGoal=v);
  const preset=control('Example opposing move',Object.fromEntries(Object.keys(THREAT_PRESETS).map(k=>[k,k||'Custom / choose a threat'])),p.threatMove||'',v=>{p.threatMove=v;if(v&&THREAT_PRESETS[v]){[p.threatType,p.threatClass]=THREAT_PRESETS[v];typeSel.value=p.threatType;classSel.value=p.threatClass;}p.threatDamage='';n.value='';});
  const typeSel=control('Threat type',{'':'No specific threat',...Object.fromEntries(Object.keys(TYPE_CHART).map(t=>[t,t]))},p.threatType||'',v=>{p.threatType=v;p.threatMove='';preset.value='';p.threatDamage='';n.value='';});
@@ -685,14 +687,64 @@ function parseSP(s){
  const parts=s.trim().split(/\s*\/\s*/);return parts.length===6&&parts.every(x=>/^\d+$/.test(x))?parts.map(Number):null;
 }
 function validSP(vals){return Array.isArray(vals)&&vals.length===6&&vals.every(v=>Number.isInteger(v)&&v>=0&&v<=32)&&vals.reduce((a,b)=>a+b,0)<=66;}
+
+/* Role templates are design starting points, not historical usage or optimized damage spreads.
+   Order: HP, Attack, Defense, Special Attack, Special Defense, Speed. */
+const ROLE_SPREADS=[
+ {id:'physical',role:'physical',label:'Physical attacker / sweeper',points:[2,32,0,0,0,32],why:'Maximum physical damage and Speed.'},
+ {id:'special',role:'special',label:'Special attacker / sweeper',points:[2,0,0,32,0,32],why:'Maximum special damage and Speed.'},
+ {id:'bulkyphysical',role:'bulkyphysical',label:'Bulky physical sweeper',points:[32,32,0,0,0,2],why:'Maximum HP and Attack, with a little Speed.'},
+ {id:'bulkyspecial',role:'bulkyspecial',label:'Bulky special sweeper',points:[32,0,0,32,0,2],why:'Maximum HP and Special Attack, with a little Speed.'},
+ {id:'mixed',role:'mixed',label:'Mixed attacker',points:[2,16,0,16,0,32],why:'Maximum Speed with both attacking stats invested.'},
+ {id:'physicalwall',role:'physicalwall',label:'Physical wall',points:[32,0,32,0,2,0],why:'Maximum HP and Defense to take physical hits.'},
+ {id:'specialwall',role:'specialwall',label:'Special wall',points:[32,0,2,0,32,0],why:'Maximum HP and Special Defense to take special hits.'},
+ {id:'pivot',role:'pivot',label:'Balanced defensive pivot',points:[32,0,17,0,17,0],why:'Maximum HP and balanced defensive investment.'},
+ {id:'redirect',role:'redirect',label:'Redirection / bulky support',points:[32,0,17,0,17,0],why:'Mixed bulk for taking attacks aimed at teammates.'},
+ {id:'fastsupport',role:'fastsupport',label:'Fast support / speed control',points:[32,0,2,0,0,32],why:'Maximum HP and Speed to act quickly.'},
+ {id:'trickroomphysical',role:'trickroomphysical',label:'Trick Room physical attacker',points:[32,32,2,0,0,0],why:'HP and Attack with no Speed investment.'},
+ {id:'trickroomspecial',role:'trickroomspecial',label:'Trick Room special attacker',points:[32,0,2,32,0,0],why:'HP and Special Attack with no Speed investment.'},
+ {id:'trickroomsupport',role:'trickroomsupport',label:'Trick Room setter',points:[32,0,17,0,17,0],why:'Mixed bulk with no Speed investment; helps survive the setup turn.'}
+];
+const SP_LABELS=['HP','Atk','Def','SpA','SpD','Spe'];
+function spreadSummary(points){return points.map((n,i)=>n?n+' '+SP_LABELS[i]:'').filter(Boolean).join(' / ');}
+function matchingRoleSpread(p){
+ const points=parseSP(p.sp||'');
+ return points&&ROLE_SPREADS.find(x=>x.role===p.role&&x.points.every((n,i)=>n===points[i]))?.id||'';
+}
+function applyRoleSpread(p,key){
+ const preset=ROLE_SPREADS.find(x=>x.id===key);
+ if(!p?.name?.trim()||!preset||!validSP(preset.points)||preset.points.reduce((a,b)=>a+b,0)!==66)return false;
+ p.sp=preset.points.join(' / ');p.role=preset.role;p.threatDamage='';return true;
+}
+function renderRoleSpreads(root,p){
+ const box=el('div',undefined,'spread-presets'),lab=el('label','Role-based spread'),sel=el('select');
+ sel.id='role-spread';lab.htmlFor=sel.id;
+ const none=el('option','Custom / choose a preset…');none.value='';sel.append(none);
+ for(const x of ROLE_SPREADS){const o=el('option',x.label);o.value=x.id;sel.append(o);}
+ sel.value=matchingRoleSpread(p)||'';
+ const hint=el('p',undefined,'spread-hint'),apply=btn('Apply spread',()=>{
+  if(!applyRoleSpread(p,sel.value))return;
+  $('field-sp').value=p.sp;save();renderItemControl();renderSP();
+  $('teamTip').textContent=displayName(p.name)+' · '+ROLE_SPREADS.find(x=>x.id===matchingRoleSpread(p)).label+' spread applied.';
+  $('role-spread')?.focus();
+ },'primary');
+ const refresh=()=>{
+  const x=ROLE_SPREADS.find(x=>x.id===sel.value);
+  hint.textContent=x?spreadSummary(x.points)+' · '+x.why:'Choose a role template or edit the six stats manually.';
+  apply.disabled=!x||!p.name?.trim();
+ };
+ sel.onchange=refresh;box.append(lab,sel,hint,apply,el('small','Presets use 66 Stat Points. Applying one replaces your current spread and updates the item advisor role, but never changes nature, moves or item. Templates are not matchup-optimized.'));root.append(box);refresh();
+ return ()=>{sel.value=matchingRoleSpread(p)||'';refresh();};
+}
+
 function renderSP(){
  const root=$('spEditor');root.replaceChildren();const p=current().team[slot];
- root.append(el('h3','Stat Points'),el('p','Spend up to 66 points. Each stat can have up to 32. Example: 32 / 32 / 2.'));
+ root.append(el('h3','Stat Points'),el('p','Spend up to 66 points. Each stat can have up to 32. Example: 32 / 32 / 2.'));const syncPreset=renderRoleSpreads(root,p);
  const vals=parseSP(p.sp||'');
  if(!vals){root.append(el('p','Existing custom spread: '+p.sp+'. Edit or clear the original spread field to use the point editor.'));return;}
  const g=el('div',undefined,'sp-grid'),inputs=[],status=el('p',undefined,'sp-total');
  const stats=['HP','Attack','Defense','Sp. Atk','Sp. Def','Speed'];
- const validate=()=>{const v=inputs.map(i=>i.value===''?0:Number(i.value));const sum=v.reduce((a,b)=>a+b,0);status.textContent=sum+' / 66 points used'+(validSP(v)?' · '+(66-sum)+' remaining':' · Invalid spread (0–32 per stat, 66 total)');status.className='sp-total '+(validSP(v)?'':'notice');if(validSP(v)){p.sp=v.join(' / ');p.threatDamage='';$('field-sp').value=p.sp;save();renderItemControl();}};
+ const validate=()=>{const v=inputs.map(i=>i.value===''?0:Number(i.value));const sum=v.reduce((a,b)=>a+b,0);status.textContent=sum+' / 66 points used'+(validSP(v)?' · '+(66-sum)+' remaining':' · Invalid spread (0–32 per stat, 66 total)');status.className='sp-total '+(validSP(v)?'':'notice');if(validSP(v)){p.sp=v.join(' / ');p.threatDamage='';$('field-sp').value=p.sp;save();syncPreset();renderItemControl();}};
  stats.forEach((s,i)=>{const wrap=el('div'),lab=el('label',s),n=el('input');n.id='sp-'+i;lab.htmlFor=n.id;n.type='number';n.min='0';n.max='32';n.step='1';n.value=vals[i];n.addEventListener('input',validate);inputs.push(n);wrap.append(lab,n);g.append(wrap);});
  root.append(g,status);const sum=vals.reduce((a,b)=>a+b,0);status.textContent=sum+' / 66 points used'+(validSP(vals)?' · '+(66-sum)+' remaining':' · Invalid existing spread');
 }
