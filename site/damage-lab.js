@@ -313,7 +313,7 @@ function applyTeamChange(i,patch,reason){
  if(patch.sp!==undefined){const points=parseSP(patch.sp);if(!validSP(points))return;next.sp=patch.sp;}
  if(patch.nature!==undefined){if(patch.nature&&!natureName(patch.nature))return;next.nature=patch.nature;}
  if(patch.role!==undefined)next.role=patch.role;
- next.threatDamage='';undo={format:state.format,index:i,old:copy(p),applied:JSON.stringify(next)};current().team[i]=next;slot=i;save();renderTeam();showView('building');$('editPanel').open=true;$('teamTip').textContent=reason+' applied to '+displayName(next.name)+'.';renderCoachTips();$('editPanel').scrollIntoView({block:'start',behavior:'smooth'});
+ next.threatDamage='';undo={format:state.format,index:i,old:copy(p),applied:JSON.stringify(next)};current().team[i]=next;slot=i;save();showView('building');openBuildEditor(i,4);$('teamTip').textContent=reason+' applied to '+displayName(next.name)+'.';
 }
 function inferArchetype(team){
  const active=team.filter(p=>p.name),hasMove=n=>active.some(p=>MOVE_FIELDS.some(k=>id(p[k])===id(n))),hasAbility=n=>active.some(p=>p.ability===n||megaAbilities(p.name).includes(n));
