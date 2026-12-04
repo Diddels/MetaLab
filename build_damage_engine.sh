@@ -7,7 +7,7 @@ pkg="$tmp/node_modules/@smogon/calc"
 mkdir -p site/vendor
 cp "$pkg/dist/data/production.min.js" site/vendor/calc-data.js
 cp "$pkg/dist/production.min.js" site/vendor/calc-engine.js
-cp "$pkg/LICENSE" site/vendor/calc-LICENSE.txt
+cp third_party/calc-LICENSE.txt site/vendor/calc-LICENSE.txt
 node --check site/damage-lab.js
 node <<'NODE'
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
