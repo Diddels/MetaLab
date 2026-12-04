@@ -105,7 +105,7 @@ function formKey(name){
 const FORM_INDEX=new Map();
 for(const group of FORM_GROUPS)for(const form of group)FORM_INDEX.set(formKey(form.name),group);
 function formsFor(name){return FORM_INDEX.get(formKey(name))||[];}
-function familyKey(name){const group=formsFor(name);return group.length?formKey(group[0].name):id(name);}
+function familyKey(name){const group=formsFor(name);const k=group.length?formKey(group[0].name):id(name);return k==='meowsticf'?'meowstic':['tatsugiridroopy','tatsugiristretchy'].includes(k)?'tatsugiri':k;}
 function renderFormControl(card,p,i){
  const old=card.querySelector('.form-control');if(old)old.remove();
  const forms=formsFor(p.name);if(!forms.length)return;
