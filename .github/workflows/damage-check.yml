@@ -1,0 +1,20 @@
+name: Check Champions damage engine
+on:
+  pull_request:
+    paths:
+      - 'site/damage-lab.js'
+      - 'site/index.html'
+      - 'build_damage_engine.sh'
+      - '.github/workflows/damage-check.yml'
+permissions:
+  contents: read
+jobs:
+  smoke-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: bash build_damage_engine.sh
