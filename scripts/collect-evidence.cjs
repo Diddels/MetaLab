@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs/promises'),path=require('node:path');
 const {loadCatalogue}=require('./evidence-catalogue.cjs');
-const {eventMetadata,normalizeStandings,normalizeLadder,KICKOFF}=require('./competitive-evidence.cjs');
+const {eventMetadata,normalizeStandings,normalizeLadder,benchmarkIndex,KICKOFF}=require('./competitive-evidence.cjs');
 const LIMIT='https://play.limitlesstcg.com/api',META='https://metaroll.app/api/v1';
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
 async function fetchJSON(url){
@@ -50,7 +50,7 @@ async function collect({fetcher=fetchJSON,catalogue=loadCatalogue(),now=Date.now
  try{ladder=normalizeLadder(await fetcher(META+'/all.json'),catalogue,now);}
  catch(e){errors.push({source:'MetaRoll',error:e.message});}
  const result={schemaVersion:1,regulation:'M-D',format:'Doubles',retrievedAt:new Date(now).toISOString(),
-  events,ladder,errors,policy:{referenceLimit:20,referenceRule:'Final tournament top 20; no lower-place replacement for missing sheets',populationMixing:false,
+  events,ladder,benchmarkIndex:benchmarkIndex(events,ladder),errors,policy:{referenceLimit:20,referenceRule:'Final tournament top 20; no lower-place replacement for missing sheets',populationMixing:false,
   estimatedSpreads:false,ladderAttribution:'MetaRoll — https://metaroll.app',publication:'QA artifact, not wired to public website'}};
  console.log('Evidence report',JSON.stringify({events:events.map(e=>({id:e.id,coverage:e.coverage,top20:e.top20.length,references:e.referenceEntrants.length})),ladder:ladder?.coverage??null,errors}));
  return result;
