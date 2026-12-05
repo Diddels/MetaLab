@@ -144,4 +144,26 @@ function normalizeLadder(payload,c,now=Date.now()){
   jointSets:false,notes:'Independent marginal distributions, not complete observed builds. No rating breakdown or species usage percentages inferred.',
   entries,coverage:{reported:payload.entries.length,recognized:entries.length}};
 }
-module.exports={points,parsePaste,teamArray,normalizeMember,eventMetadata,normalizeStandings,normalizeLadder,KICKOFF};
+// A reusable benchmark index. Separate populations and retain denominators.
+function benchmarkIndex(events,ladder){
+ const index=new Map(),get=name=>{
+  if(!index.has(name))index.set(name,{species:name,finalTop20:[],otherFinal:[],provisional:[],ladderMarginals:null});
+  return index.get(name);
+ };
+ for(const e of events){
+  const refs=new Set(e.referenceEntrants);
+  for(const p of e.players){
+   if(!p.usable)continue;
+   const bucket=e.final?(refs.has(p.entrant)?'finalTop20':'otherFinal'):'provisional';
+   for(const m of p.members){
+    const row={eventId:e.id,entrant:p.entrant,placing:p.placing,sourceURL:e.sourceURL,
+     item:m.item,nature:m.nature,ability:m.ability,moves:m.moves.slice(),statPoints:m.statPoints,spreadStatus:m.spreadStatus,megaCandidate:m.megaCandidate};
+    get(m.species)[bucket].push(row);
+   }
+  }
+ }
+ for(const e of ladder?.entries||[])get(e.species).ladderMarginals={source:ladder.source,sourceURL:ladder.sourceURL,capturedAt:ladder.capturedAt,
+  rank:e.rank,items:e.items,natures:e.natures,spreads:e.spreads,moves:e.moves,abilities:e.abilities,jointSets:false};
+ return [...index.values()].sort((a,b)=>a.species.localeCompare(b.species));
+}
+module.exports={points,parsePaste,teamArray,normalizeMember,eventMetadata,normalizeStandings,normalizeLadder,benchmarkIndex,KICKOFF};
