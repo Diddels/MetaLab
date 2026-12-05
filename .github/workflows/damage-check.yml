@@ -2,6 +2,8 @@ name: Check Champions damage engine
 on:
   pull_request:
     paths:
+      - 'site/team-intelligence.js'
+      - 'tests/team-intelligence.test.cjs'
       - 'site/damage-lab.js'
       - 'site/index.html'
       - 'build_damage_engine.sh'
@@ -17,4 +19,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Check catalogue and team intelligence
+        run: node tests/team-intelligence.test.cjs
       - run: bash build_damage_engine.sh
