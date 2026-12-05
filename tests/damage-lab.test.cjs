@@ -11,6 +11,11 @@ const pure=slice('const TYPE_CHART=','const MEGA_ROSTER')+slice('const MEGA_ROST
 const ctx=vm.createContext({console,localStorage:{getItem:()=>null,setItem(){}},document:{querySelectorAll:()=>[]}});ctx.window=ctx;
 for(const file of ['calc-data.js','calc-engine.js'])vm.runInContext(read('site/vendor/'+file),ctx,{filename:file});
 vm.runInContext("const id=s=>String(s??'').toLowerCase().replace(/[^a-z0-9]/g,'');const SEED="+seed+";const state={format:'Doubles'};const $=()=>null;const blank=()=>({name:'',sp:'',role:'',item:'',ability:'',nature:'',move1:'',move2:'',move3:'',move4:''});"+pure,ctx);
+// The same production adapter is loaded by the UI and by an independent
+// Node caller. The latter requires no document or localStorage.
+vm.runInContext(read('site/mechanics.js'),ctx,{filename:'mechanics.js'});
+const catalogue=vm.runInContext('({id,exactForm,formsFor,baseStats,parseSP,validSP,natureName,megaAbilities,canonicalItem,availableItems,itemForms,displayName,calculatedStats,MOVE_FIELDS,moveInfo,learnableMoves})',ctx);
+const headless=require('../site/mechanics.js').create({...catalogue,getCalc:()=>ctx.calc});
 const lab=read('site/damage-lab.js');
 const anchor='window.renderDamageLab=renderDamageLab;window.renderCoachTips=renderCoachTips;';
 assert.ok(lab.includes(anchor));
@@ -112,3 +117,59 @@ assert.equal(t.benchmarkPass('underspeed',{speedA:100,speedD:120},b),true);
 assert.equal(t.benchmarkPass('speed',{speedA:100,speedD:120},{...b,trick:true}),true);
 assert.ok(t.searchBenchmark('survive',ghold,{...floette,item:'invalid item'},'Make It Rain',b).error);
 console.log('Optimizer regression passed:',JSON.stringify({floette:opt.status,current:[startDamage.min,startDamage.max],recommended:[opt.r.min,opt.r.max],spread:opt.q.sp,hard:hard.status}));
+
+// P0 mechanics QA: reference outcomes previously observed in the pinned
+// engine and directional checks for independent battle modifiers.
+const independent=headless.damage(a,d,'Rock Slide',b);
+assert.equal(independent.ok,true,independent.error);
+assert.equal(JSON.stringify(independent),JSON.stringify(base),'UI and headless mechanics must agree');
+assert.deepEqual([variants['Hard Stone'][0],variants['Hard Stone'][1]],[108,128]);
+assert.deepEqual(variants['Life Orb'],[112,135]);
+assert.deepEqual(variants['Choice Band'],[132,156]);
+assert.deepEqual([adamant.min,adamant.max],[98,116]);
+assert.deepEqual([bold.min,bold.max],[80,96]);
+assert.deepEqual([startDamage.min,startDamage.max],[179,213]);
+assert.deepEqual([opt.r.min,opt.r.max],[151,179]);
+const check=(attacker,defender,move,field=b)=>{
+ const r=headless.damage(attacker,defender,move,field);assert.ok(r.ok,r.error);return r;
+};
+const frozenA=Object.freeze({...a,stages:Object.freeze([0,0,0,0,0])});
+const frozenD=Object.freeze({...d,stages:Object.freeze([0,0,0,0,0])});
+const frozenB=Object.freeze({...b});
+assert.equal(check(frozenA,frozenD,'Rock Slide',frozenB).max,base.max);
+assert.ok(check({...a,status:'brn'},d,'Rock Slide').max<base.max,'Burn weakens physical damage');
+assert.ok(check(a,d,'Rock Slide',{...b,reflect:true}).max<base.max,'Reflect');
+assert.ok(check(a,d,'Rock Slide',{...b,help:true}).min>base.min,'Helping Hand');
+assert.ok(check(a,d,'Rock Slide',{...b,crit:true}).min>base.min,'Critical hit');
+assert.ok(check(ghold,floette,'Make It Rain',{...b,screen:true}).max<startDamage.max,'Light Screen');
+assert.ok(check(ghold,floette,'Make It Rain',{...b,friend:true}).max<startDamage.max,'Friend Guard');
+const rilla={name:'Rillaboom',ability:'Overgrow',item:'',nature:'Adamant',sp:'2 / 32 / 0 / 0 / 0 / 32',hp:100,move1:'High Horsepower',move2:'Grassy Glide'};
+assert.deepEqual([check(rilla,a,'High Horsepower').min,check(rilla,a,'High Horsepower').max],[0,0],'Flying immunity');
+const grounded=check(rilla,a,'High Horsepower',{...b,gravity:true});
+assert.ok(grounded.min>0,'Gravity removes Flying immunity');
+const grass=check(rilla,floette,'Grassy Glide');
+assert.ok(check(rilla,floette,'Grassy Glide',{...b,terrain:'Grassy'}).min>grass.min,'Grassy Terrain boosts grounded Grass user');
+const charizard={name:'Charizard',ability:'Blaze',item:'',nature:'Modest',sp:'2 / 0 / 0 / 32 / 0 / 32',hp:100,move1:'Heat Wave'};
+const fire=check(charizard,floette,'Heat Wave');
+assert.ok(check(charizard,floette,'Heat Wave',{...b,weather:'Sun'}).min>fire.min,'Sun boosts Fire');
+assert.ok(check(charizard,floette,'Heat Wave',{...b,weather:'Rain'}).max<fire.max,'Rain weakens Fire');
+assert.equal(headless.damage({...a,sp:'33 / 32 / 0 / 0 / 0 / 0'},d,'Rock Slide',b).ok,false);
+assert.equal(headless.damage(a,d,'Spore',b).ok,false);
+assert.equal(headless.damage({...a,item:'unknown item'},d,'Rock Slide',b).ok,false);
+const absent=require('../site/mechanics.js').create({...catalogue,getCalc:()=>undefined});
+assert.equal(absent.damage(a,d,'Rock Slide',b).ok,false,'No fabricated result without engine');
+
+// Independent exhaustive oracle for the ordinary special survival scenario.
+// HP and SpD are the only relevant target stats for this matchup. Allocate
+// remaining points independently to SpA then Speed, not using redistribute().
+let oracleMin=Infinity,oracleChecked=0;
+for(let hp=0;hp<=32;hp++)for(let spd=0;spd<=32;spd++){
+ const remaining=66-hp-spd,spa=Math.min(32,remaining),spe=Math.min(32,remaining-spa);
+ if(spa+spe!==remaining)continue;
+ const q={...floette,sp:[hp,0,0,spa,spd,spe].join(' / ')};
+ const r=check(ghold,q,'Make It Rain');oracleChecked++;
+ if(r.max<r.hp)oracleMin=Math.min(oracleMin,hp+spd);
+}
+assert.equal(opt.status,'found');
+assert.equal(points[0]+points[4],oracleMin,'Optimizer minimum must match independent exhaustive search');
+console.log('P0 mechanics QA passed:',JSON.stringify({oracleChecked,oracleMin,baseline:[base.min,base.max],floette:[startDamage.min,startDamage.max],optimized:[opt.r.min,opt.r.max]}));

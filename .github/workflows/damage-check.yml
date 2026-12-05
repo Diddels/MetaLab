@@ -5,7 +5,9 @@ on:
       - 'site/team-intelligence.js'
       - 'tests/team-intelligence.test.cjs'
       - 'tests/damage-lab.test.cjs'
+      - 'tests/browser-smoke.test.cjs'
       - 'site/damage-lab.js'
+      - 'site/mechanics.js'
       - 'site/index.html'
       - 'build_damage_engine.sh'
       - '.github/workflows/damage-check.yml'
@@ -13,8 +15,10 @@ permissions:
   contents: read
 jobs:
   smoke-test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
+    # Playwright 1.56.1 supports Ubuntu 24.04, not the current ubuntu-latest (26.04).
+    # Keep the OS and browser toolchain stable for repeatable QA.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,3 +27,16 @@ jobs:
       - name: Check catalogue and team intelligence
         run: node tests/team-intelligence.test.cjs
       - run: bash build_damage_engine.sh
+      - name: Browser integration QA
+        run: |
+          npm install --prefix "$RUNNER_TEMP/metalab-qa" --ignore-scripts --no-audit --no-fund playwright@1.56.1
+          "$RUNNER_TEMP/metalab-qa/node_modules/.bin/playwright" install --with-deps chromium
+          NODE_PATH="$RUNNER_TEMP/metalab-qa/node_modules" node tests/browser-smoke.test.cjs
+      - name: Save browser failure screenshot
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-qa-failure
+          path: browser-qa-failure.png
+          if-no-files-found: ignore
+          retention-days: 7
