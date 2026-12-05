@@ -19,6 +19,10 @@ The batch compares fresh runs and checks the result against `fixtures/smoke-v1.j
 
 ## Adapter contract
 
+The package entry point also exports `simulateGame`, `createTeamSpace`, `compareBuilds` and `searchTeam`. Both sides receive separate policy seeds and observations. A comparison fixes the opponents, pilots, mechanics seeds and seats across builds and reports changed fields, actual level-50 stats and results per opponent. The team search accepts only strict improvements in complete matched training games and evaluates the chosen build on a composition-disjoint panel.
+
+Run `npm run compare` for the isolated historical Kingambit point allocation test. Run `npm run search:doubles` followed by `npm run report:doubles` for the 40-species tournament-inspired search. These use the shared team and battle code. See the [doubles study](doubles40/README.md) for the selection rules, event sources and hidden-set assumptions.
+
 | Call | Behavior |
 | --- | --- |
 | `validateTeam(sets)` | Returns an array of errors, empty on success. Uses the pinned M-D validator on a copy. Accepts six Showdown-style sets with species, ability, nature, moves and a required `evs` object containing integer Champions stat points. Item, name, gender and level 50 are optional. Missing stats have zero points. The format allows 0–32 per stat and up to 66 total. |

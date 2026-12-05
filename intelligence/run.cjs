@@ -2,9 +2,9 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
-const { createBattle, FORMAT } = require('./engine.cjs');
+const { FORMAT } = require('./engine.cjs');
 const { teams } = require('./teams.cjs');
-const { makePolicy } = require('./policies.cjs');
+const { simulateGame } = require('./battle-runner.cjs');
 const { pins } = require('./dependencies.cjs');
 const hash = data => createHash('sha256').update(data).digest('hex');
 const policies = ['random-legal-v1', 'attack-first-v1'];
@@ -17,19 +17,10 @@ function gameSpec(index, swap) {
     policySeeds: { p1: key + '/p1', p2: key + '/p2' } };
 }
 function play(spec, limit = maxDecisions) {
-  const battle = createBattle({ teams: teams(), seed: spec.seed });
-  const players = {};
-  for (const id of ['p1', 'p2']) players[id] = makePolicy(spec.policies[id], spec.policySeeds[id]);
-  let decisions = 0;
-  while (!battle.terminalResult()) {
-    if (decisions >= limit) throw new Error('Decision limit ' + limit + ' exceeded');
-    const actions = {};
-    for (const id of ['p1', 'p2']) actions[id] = players[id](battle.observe(id), battle.legalActions(id));
-    battle.step(actions);
-    decisions++;
-  }
-  const events = ['p1', 'p2'].map(id => battle.observe(id).events);
-  return { ...battle.terminalResult(), decisions, trace: hash(JSON.stringify([battle.serialize(), events])) };
+  const game = simulateGame({ ...spec, teams: teams(), limit });
+  const events = [game.events.p1, game.events.p2];
+  return { winner: game.winner, turns: game.turns, decisions: game.decisions,
+    trace: hash(JSON.stringify([game.snapshot, events])) };
 }
 
 function batch() {

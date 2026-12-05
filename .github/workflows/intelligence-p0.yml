@@ -25,6 +25,7 @@ jobs:
       - run: npm run setup
       - run: npm test
       - run: npm run batch -- --verify
+      - run: node doubles40/replay-league.cjs
       - run: node top20/search.cjs
       - run: node top20/comparison.cjs
       - run: python3 top20/report.py local-results/top20-ledger.json.gz local-results/top20 --comparison local-results/top20-comparison.json.gz --verify

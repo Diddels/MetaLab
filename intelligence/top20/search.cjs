@@ -6,18 +6,11 @@ const { Worker } = require('node:worker_threads');
 const { FORMAT } = require('../engine.cjs');
 const { pins } = require('../dependencies.cjs');
 const { makeField, mutate, signature, digest } = require('./pool.cjs');
+const { tally: record, preferCandidate } = require('../team-evaluation.cjs');
 
 const prefix = 'metalab/top20/v1';
 const mutations = ['member','item','nature','points','joint','member','item','nature','points','joint'];
 const teamID = t => digest(JSON.stringify(t)).slice(0,16);
-function record(games) {
-  const out = { W:0,L:0,D:0,failed:0 };
-  for (const g of games) {
-    if(g.error) out.failed++;
-    else out[g.outcome]++;
-  }
-  return out;
-}
 // Dispatch independent, preassigned jobs. Completion order cannot affect seeds or decisions.
 async function run() {
   const workers = Array.from({length:Math.min(6,require('node:os').availableParallelism())},
@@ -71,7 +64,7 @@ async function run() {
       const next=current.map((parent,i)=>{
         const stats=id=>record(result.filter(s=>s.a===id && s.key.startsWith(prefix+'/screen/'+round+'/'+i+'/')).flatMap(s=>s.games));
         const before=stats(parent),after=stats(proposed[i]);
-        const accept=after.W+after.D/2>before.W+before.D/2;
+        const accept=preferCandidate(before,after);
         screen.push({line:i+1,round:round+1,kind,parent,proposal:proposed[i],before,after,accept});
         return accept?proposed[i]:parent;
       });

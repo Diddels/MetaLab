@@ -2,10 +2,14 @@
   "name": "metalab-intelligence",
   "private": true,
   "version": "0.1.0",
+  "main": "index.cjs",
   "engines": { "node": ">=22.18.0" },
   "scripts": {
     "setup": "node setup.cjs",
     "test": "node --test --test-timeout=90000 test/*.test.cjs",
-    "batch": "node run.cjs"
+    "batch": "node run.cjs",
+    "compare": "node evaluate.cjs",
+    "search:doubles": "node doubles40/search.cjs && node doubles40/confirm.cjs",
+    "report:doubles": "python doubles40/report.py"
   }
 }

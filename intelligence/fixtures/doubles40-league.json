@@ -1,0 +1,1555 @@
+{
+  "order": [
+    "de23742d812c80e9901d",
+    "3e04c60c81d5a7eaff40",
+    "d7c0300707928ff22237",
+    "f175a3f6bc756189d4ed",
+    "827517585b155f04c81e",
+    "5dbf8ed5754f657b6535",
+    "06ce93f83f6e456d3842",
+    "1e33f791e2f23fe1720c",
+    "629e79dbbf78c6f7a084",
+    "cc5841e55169fd1bb8cc",
+    "cd7fd13e4d2f0baa48e5",
+    "f0bb2823b9c65d672779"
+  ],
+  "teams": {
+    "de23742d812c80e9901d": [
+      {
+        "species": "Gengar",
+        "ability": "Cursed Body",
+        "level": 50,
+        "item": "Gengarite",
+        "moves": [
+          "Sludge Bomb",
+          "Shadow Ball",
+          "Perish Song",
+          "Protect"
+        ],
+        "nature": "Calm",
+        "evs": {
+          "hp": 6,
+          "atk": 0,
+          "def": 8,
+          "spa": 21,
+          "spd": 30,
+          "spe": 1
+        }
+      },
+      {
+        "species": "Terrakion",
+        "ability": "Justified",
+        "level": 50,
+        "item": "Life Orb",
+        "moves": [
+          "Rock Slide",
+          "Close Combat",
+          "Iron Head",
+          "High Horsepower"
+        ],
+        "nature": "Jolly",
+        "evs": {
+          "hp": 9,
+          "atk": 14,
+          "def": 4,
+          "spa": 0,
+          "spd": 32,
+          "spe": 7
+        }
+      },
+      {
+        "species": "Ninetales-Alola",
+        "ability": "Snow Warning",
+        "level": 50,
+        "item": "Choice Specs",
+        "moves": [
+          "Blizzard",
+          "Encore",
+          "Protect",
+          "Aurora Veil"
+        ],
+        "nature": "Modest",
+        "evs": {
+          "hp": 0,
+          "atk": 0,
+          "def": 0,
+          "spa": 25,
+          "spd": 32,
+          "spe": 9
+        }
+      },
+      {
+        "species": "Raichu",
+        "ability": "Lightning Rod",
+        "level": 50,
+        "item": "Raichunite Y",
+        "moves": [
+          "Thunder",
+          "Thunderbolt",
+          "Focus Blast",
+          "Protect"
+        ],
+        "nature": "Quiet",
+        "evs": {
+          "hp": 1,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 30,
+          "spe": 3
+        }
+      },
+      {
+        "species": "Glimmora",
+        "ability": "Toxic Debris",
+        "level": 50,
+        "item": "Focus Sash",
+        "moves": [
+          "Power Gem",
+          "Sludge Bomb",
+          "Earth Power",
+          "Spiky Shield"
+        ],
+        "nature": "Calm",
+        "evs": {
+          "hp": 10,
+          "atk": 0,
+          "def": 0,
+          "spa": 24,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Basculegion",
+        "ability": "Adaptability",
+        "level": 50,
+        "item": "Choice Scarf",
+        "moves": [
+          "Wave Crash",
+          "Last Respects",
+          "Aqua Jet",
+          "Protect"
+        ],
+        "nature": "Jolly",
+        "evs": {
+          "hp": 0,
+          "atk": 24,
+          "def": 24,
+          "spa": 0,
+          "spd": 7,
+          "spe": 11
+        }
+      }
+    ],
+    "3e04c60c81d5a7eaff40": [
+      {
+        "species": "Sneasler",
+        "ability": "Unburden",
+        "level": 50,
+        "item": "Focus Sash",
+        "moves": [
+          "Close Combat",
+          "Dire Claw",
+          "Acrobatics",
+          "Protect"
+        ],
+        "nature": "Brave",
+        "evs": {
+          "hp": 0,
+          "atk": 32,
+          "def": 5,
+          "spa": 0,
+          "spd": 0,
+          "spe": 29
+        }
+      },
+      {
+        "species": "Floette-Eternal",
+        "ability": "Flower Veil",
+        "level": 50,
+        "item": "Floettite",
+        "moves": [
+          "Dazzling Gleam",
+          "Moonblast",
+          "Psychic",
+          "Protect"
+        ],
+        "nature": "Modest",
+        "evs": {
+          "hp": 7,
+          "atk": 0,
+          "def": 32,
+          "spa": 21,
+          "spd": 3,
+          "spe": 3
+        }
+      },
+      {
+        "species": "Gardevoir",
+        "ability": "Trace",
+        "level": 50,
+        "item": "Gardevoirite",
+        "moves": [
+          "Hyper Voice",
+          "Expanding Force",
+          "Trick Room",
+          "Protect"
+        ],
+        "nature": "Quiet",
+        "evs": {
+          "hp": 6,
+          "atk": 0,
+          "def": 2,
+          "spa": 27,
+          "spd": 28,
+          "spe": 3
+        }
+      },
+      {
+        "species": "Regidrago",
+        "ability": "Dragon's Maw",
+        "level": 50,
+        "item": "Life Orb",
+        "moves": [
+          "Dragon Energy",
+          "Dragon Pulse",
+          "Earth Power",
+          "Protect"
+        ],
+        "nature": "Bold",
+        "evs": {
+          "hp": 31,
+          "atk": 0,
+          "def": 0,
+          "spa": 27,
+          "spd": 5,
+          "spe": 3
+        }
+      },
+      {
+        "species": "Basculegion",
+        "ability": "Adaptability",
+        "level": 50,
+        "item": "Choice Scarf",
+        "moves": [
+          "Wave Crash",
+          "Last Respects",
+          "Aqua Jet",
+          "Protect"
+        ],
+        "nature": "Adamant",
+        "evs": {
+          "hp": 0,
+          "atk": 32,
+          "def": 1,
+          "spa": 0,
+          "spd": 1,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Dondozo",
+        "ability": "Unaware",
+        "level": 50,
+        "item": "Rocky Helmet",
+        "moves": [
+          "Wave Crash",
+          "Heavy Slam",
+          "Earthquake",
+          "Protect"
+        ],
+        "nature": "Jolly",
+        "evs": {
+          "hp": 0,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 7,
+          "spe": 27
+        }
+      }
+    ],
+    "d7c0300707928ff22237": [
+      {
+        "species": "Rillaboom",
+        "ability": "Grassy Surge",
+        "level": 50,
+        "item": "Assault Vest",
+        "moves": [
+          "Fake Out",
+          "Grassy Glide",
+          "Wood Hammer",
+          "High Horsepower"
+        ],
+        "nature": "Careful",
+        "evs": {
+          "hp": 2,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 0,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Froslass",
+        "ability": "Cursed Body",
+        "level": 50,
+        "item": "Froslassite",
+        "moves": [
+          "Blizzard",
+          "Shadow Ball",
+          "Icy Wind",
+          "Protect"
+        ],
+        "nature": "Timid",
+        "evs": {
+          "hp": 1,
+          "atk": 0,
+          "def": 0,
+          "spa": 31,
+          "spd": 4,
+          "spe": 30
+        }
+      },
+      {
+        "species": "Terrakion",
+        "ability": "Justified",
+        "level": 50,
+        "item": "Choice Scarf",
+        "moves": [
+          "Rock Slide",
+          "Close Combat",
+          "Iron Head",
+          "High Horsepower"
+        ],
+        "nature": "Jolly",
+        "evs": {
+          "hp": 4,
+          "atk": 23,
+          "def": 32,
+          "spa": 0,
+          "spd": 6,
+          "spe": 1
+        }
+      },
+      {
+        "species": "Sneasler",
+        "ability": "Unburden",
+        "level": 50,
+        "item": "Focus Sash",
+        "moves": [
+          "Close Combat",
+          "Dire Claw",
+          "Acrobatics",
+          "Protect"
+        ],
+        "nature": "Brave",
+        "evs": {
+          "hp": 0,
+          "atk": 15,
+          "def": 8,
+          "spa": 0,
+          "spd": 32,
+          "spe": 11
+        }
+      },
+      {
+        "species": "Farigiraf",
+        "ability": "Armor Tail",
+        "level": 50,
+        "item": "Twisted Spoon",
+        "moves": [
+          "Trick Room",
+          "Psychic",
+          "Hyper Voice",
+          "Protect"
+        ],
+        "nature": "Quiet",
+        "evs": {
+          "hp": 5,
+          "atk": 0,
+          "def": 2,
+          "spa": 21,
+          "spd": 6,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Dondozo",
+        "ability": "Unaware",
+        "level": 50,
+        "item": "Mystic Water",
+        "moves": [
+          "Wave Crash",
+          "Heavy Slam",
+          "Earthquake",
+          "Protect"
+        ],
+        "nature": "Careful",
+        "evs": {
+          "hp": 11,
+          "atk": 27,
+          "def": 4,
+          "spa": 0,
+          "spd": 0,
+          "spe": 24
+        }
+      }
+    ],
+    "f175a3f6bc756189d4ed": [
+      {
+        "species": "Basculegion",
+        "ability": "Adaptability",
+        "level": 50,
+        "item": "Life Orb",
+        "moves": [
+          "Wave Crash",
+          "Last Respects",
+          "Aqua Jet",
+          "Protect"
+        ],
+        "nature": "Careful",
+        "evs": {
+          "hp": 0,
+          "atk": 23,
+          "def": 32,
+          "spa": 0,
+          "spd": 5,
+          "spe": 6
+        }
+      },
+      {
+        "species": "Glimmora",
+        "ability": "Toxic Debris",
+        "level": 50,
+        "item": "Assault Vest",
+        "moves": [
+          "Power Gem",
+          "Sludge Bomb",
+          "Earth Power",
+          "Spiky Shield"
+        ],
+        "nature": "Timid",
+        "evs": {
+          "hp": 2,
+          "atk": 0,
+          "def": 1,
+          "spa": 27,
+          "spd": 4,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Regieleki",
+        "ability": "Transistor",
+        "level": 50,
+        "item": "Choice Specs",
+        "moves": [
+          "Electroweb",
+          "Thunderbolt",
+          "Volt Switch",
+          "Protect"
+        ],
+        "nature": "Modest",
+        "evs": {
+          "hp": 27,
+          "atk": 0,
+          "def": 0,
+          "spa": 31,
+          "spd": 8,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Froslass",
+        "ability": "Cursed Body",
+        "level": 50,
+        "item": "Froslassite",
+        "moves": [
+          "Blizzard",
+          "Shadow Ball",
+          "Icy Wind",
+          "Protect"
+        ],
+        "nature": "Bold",
+        "evs": {
+          "hp": 9,
+          "atk": 0,
+          "def": 4,
+          "spa": 19,
+          "spd": 2,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Staraptor",
+        "ability": "Intimidate",
+        "level": 50,
+        "item": "Choice Scarf",
+        "moves": [
+          "Brave Bird",
+          "Close Combat",
+          "Tailwind",
+          "Protect"
+        ],
+        "nature": "Jolly",
+        "evs": {
+          "hp": 2,
+          "atk": 24,
+          "def": 1,
+          "spa": 0,
+          "spd": 7,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Tatsugiri",
+        "ability": "Storm Drain",
+        "level": 50,
+        "item": "Focus Sash",
+        "moves": [
+          "Muddy Water",
+          "Draco Meteor",
+          "Dragon Pulse",
+          "Protect"
+        ],
+        "nature": "Modest",
+        "evs": {
+          "hp": 4,
+          "atk": 0,
+          "def": 2,
+          "spa": 28,
+          "spd": 0,
+          "spe": 32
+        }
+      }
+    ],
+    "827517585b155f04c81e": [
+      {
+        "species": "Regieleki",
+        "ability": "Transistor",
+        "level": 50,
+        "item": "Choice Specs",
+        "moves": [
+          "Electroweb",
+          "Thunderbolt",
+          "Volt Switch",
+          "Protect"
+        ],
+        "nature": "Timid",
+        "evs": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 28,
+          "spe": 4
+        }
+      },
+      {
+        "species": "Ninetales-Alola",
+        "ability": "Snow Warning",
+        "level": 50,
+        "item": "Light Clay",
+        "moves": [
+          "Blizzard",
+          "Encore",
+          "Protect",
+          "Aurora Veil"
+        ],
+        "nature": "Bold",
+        "evs": {
+          "hp": 2,
+          "atk": 0,
+          "def": 2,
+          "spa": 30,
+          "spd": 32,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Raichu",
+        "ability": "Lightning Rod",
+        "level": 50,
+        "item": "Raichunite Y",
+        "moves": [
+          "Thunder",
+          "Thunderbolt",
+          "Focus Blast",
+          "Protect"
+        ],
+        "nature": "Bold",
+        "evs": {
+          "hp": 1,
+          "atk": 0,
+          "def": 1,
+          "spa": 32,
+          "spd": 1,
+          "spe": 31
+        }
+      },
+      {
+        "species": "Sneasler",
+        "ability": "Unburden",
+        "level": 50,
+        "item": "Focus Sash",
+        "moves": [
+          "Close Combat",
+          "Dire Claw",
+          "Acrobatics",
+          "Protect"
+        ],
+        "nature": "Adamant",
+        "evs": {
+          "hp": 8,
+          "atk": 19,
+          "def": 8,
+          "spa": 0,
+          "spd": 25,
+          "spe": 6
+        }
+      },
+      {
+        "species": "Salamence",
+        "ability": "Intimidate",
+        "level": 50,
+        "item": "Salamencite",
+        "moves": [
+          "Double-Edge",
+          "Dragon Claw",
+          "Tailwind",
+          "Protect"
+        ],
+        "nature": "Careful",
+        "evs": {
+          "hp": 32,
+          "atk": 24,
+          "def": 6,
+          "spa": 0,
+          "spd": 0,
+          "spe": 4
+        }
+      },
+      {
+        "species": "Milotic",
+        "ability": "Competitive",
+        "level": 50,
+        "item": "Leftovers",
+        "moves": [
+          "Muddy Water",
+          "Coil",
+          "Hypnosis",
+          "Recover"
+        ],
+        "nature": "Modest",
+        "evs": {
+          "hp": 9,
+          "atk": 0,
+          "def": 4,
+          "spa": 28,
+          "spd": 2,
+          "spe": 23
+        }
+      }
+    ],
+    "5dbf8ed5754f657b6535": [
+      {
+        "species": "Floette-Eternal",
+        "ability": "Flower Veil",
+        "level": 50,
+        "item": "Floettite",
+        "moves": [
+          "Dazzling Gleam",
+          "Moonblast",
+          "Psychic",
+          "Protect"
+        ],
+        "nature": "Quiet",
+        "evs": {
+          "hp": 2,
+          "atk": 0,
+          "def": 13,
+          "spa": 18,
+          "spd": 32,
+          "spe": 1
+        }
+      },
+      {
+        "species": "Terrakion",
+        "ability": "Justified",
+        "level": 50,
+        "item": "Choice Band",
+        "moves": [
+          "Rock Slide",
+          "Close Combat",
+          "Iron Head",
+          "High Horsepower"
+        ],
+        "nature": "Jolly",
+        "evs": {
+          "hp": 9,
+          "atk": 26,
+          "def": 1,
+          "spa": 0,
+          "spd": 1,
+          "spe": 29
+        }
+      },
+      {
+        "species": "Regidrago",
+        "ability": "Dragon's Maw",
+        "level": 50,
+        "item": "Choice Scarf",
+        "moves": [
+          "Dragon Energy",
+          "Dragon Pulse",
+          "Earth Power",
+          "Protect"
+        ],
+        "nature": "Modest",
+        "evs": {
+          "hp": 3,
+          "atk": 0,
+          "def": 32,
+          "spa": 30,
+          "spd": 1,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Dondozo",
+        "ability": "Unaware",
+        "level": 50,
+        "item": "Leftovers",
+        "moves": [
+          "Wave Crash",
+          "Heavy Slam",
+          "Earthquake",
+          "Protect"
+        ],
+        "nature": "Careful",
+        "evs": {
+          "hp": 32,
+          "atk": 31,
+          "def": 0,
+          "spa": 0,
+          "spd": 3,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Sneasler",
+        "ability": "Unburden",
+        "level": 50,
+        "item": "White Herb",
+        "moves": [
+          "Close Combat",
+          "Dire Claw",
+          "Acrobatics",
+          "Protect"
+        ],
+        "nature": "Impish",
+        "evs": {
+          "hp": 0,
+          "atk": 29,
+          "def": 4,
+          "spa": 0,
+          "spd": 3,
+          "spe": 30
+        }
+      },
+      {
+        "species": "Basculegion",
+        "ability": "Adaptability",
+        "level": 50,
+        "item": "Spell Tag",
+        "moves": [
+          "Wave Crash",
+          "Last Respects",
+          "Aqua Jet",
+          "Protect"
+        ],
+        "nature": "Jolly",
+        "evs": {
+          "hp": 5,
+          "atk": 18,
+          "def": 1,
+          "spa": 0,
+          "spd": 10,
+          "spe": 32
+        }
+      }
+    ],
+    "06ce93f83f6e456d3842": [
+      {
+        "species": "Sneasler",
+        "ability": "Unburden",
+        "level": 50,
+        "item": "Focus Sash",
+        "moves": [
+          "Close Combat",
+          "Dire Claw",
+          "Acrobatics",
+          "Protect"
+        ],
+        "nature": "Brave",
+        "evs": {
+          "hp": 6,
+          "atk": 25,
+          "def": 2,
+          "spa": 0,
+          "spd": 18,
+          "spe": 15
+        }
+      },
+      {
+        "species": "Regieleki",
+        "ability": "Transistor",
+        "level": 50,
+        "item": "Life Orb",
+        "moves": [
+          "Electroweb",
+          "Thunderbolt",
+          "Volt Switch",
+          "Protect"
+        ],
+        "nature": "Bold",
+        "evs": {
+          "hp": 3,
+          "atk": 0,
+          "def": 6,
+          "spa": 28,
+          "spd": 0,
+          "spe": 29
+        }
+      },
+      {
+        "species": "Froslass",
+        "ability": "Cursed Body",
+        "level": 50,
+        "item": "Froslassite",
+        "moves": [
+          "Blizzard",
+          "Shadow Ball",
+          "Icy Wind",
+          "Protect"
+        ],
+        "nature": "Modest",
+        "evs": {
+          "hp": 26,
+          "atk": 0,
+          "def": 4,
+          "spa": 28,
+          "spd": 4,
+          "spe": 4
+        }
+      },
+      {
+        "species": "Arcanine-Hisui",
+        "ability": "Rock Head",
+        "level": 50,
+        "item": "Choice Band",
+        "moves": [
+          "Head Smash",
+          "Flare Blitz",
+          "Extreme Speed",
+          "Protect"
+        ],
+        "nature": "Careful",
+        "evs": {
+          "hp": 4,
+          "atk": 21,
+          "def": 32,
+          "spa": 0,
+          "spd": 1,
+          "spe": 8
+        }
+      },
+      {
+        "species": "Rillaboom",
+        "ability": "Grassy Surge",
+        "level": 50,
+        "item": "Sitrus Berry",
+        "moves": [
+          "Fake Out",
+          "Grassy Glide",
+          "Wood Hammer",
+          "High Horsepower"
+        ],
+        "nature": "Adamant",
+        "evs": {
+          "hp": 0,
+          "atk": 27,
+          "def": 0,
+          "spa": 0,
+          "spd": 7,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Terrakion",
+        "ability": "Justified",
+        "level": 50,
+        "item": "Choice Scarf",
+        "moves": [
+          "Rock Slide",
+          "Close Combat",
+          "Iron Head",
+          "High Horsepower"
+        ],
+        "nature": "Adamant",
+        "evs": {
+          "hp": 5,
+          "atk": 21,
+          "def": 2,
+          "spa": 0,
+          "spd": 32,
+          "spe": 6
+        }
+      }
+    ],
+    "1e33f791e2f23fe1720c": [
+      {
+        "species": "Gardevoir",
+        "ability": "Trace",
+        "level": 50,
+        "item": "Gardevoirite",
+        "moves": [
+          "Hyper Voice",
+          "Expanding Force",
+          "Trick Room",
+          "Protect"
+        ],
+        "nature": "Modest",
+        "evs": {
+          "hp": 32,
+          "atk": 0,
+          "def": 7,
+          "spa": 21,
+          "spd": 0,
+          "spe": 6
+        }
+      },
+      {
+        "species": "Froslass",
+        "ability": "Cursed Body",
+        "level": 50,
+        "item": "Froslassite",
+        "moves": [
+          "Blizzard",
+          "Shadow Ball",
+          "Icy Wind",
+          "Protect"
+        ],
+        "nature": "Modest",
+        "evs": {
+          "hp": 1,
+          "atk": 0,
+          "def": 22,
+          "spa": 32,
+          "spd": 6,
+          "spe": 5
+        }
+      },
+      {
+        "species": "Sneasler",
+        "ability": "Unburden",
+        "level": 50,
+        "item": "White Herb",
+        "moves": [
+          "Close Combat",
+          "Dire Claw",
+          "Acrobatics",
+          "Protect"
+        ],
+        "nature": "Jolly",
+        "evs": {
+          "hp": 0,
+          "atk": 27,
+          "def": 9,
+          "spa": 0,
+          "spd": 0,
+          "spe": 30
+        }
+      },
+      {
+        "species": "Kingambit",
+        "ability": "Defiant",
+        "level": 50,
+        "item": "Lum Berry",
+        "moves": [
+          "Kowtow Cleave",
+          "Iron Head",
+          "Sucker Punch",
+          "Protect"
+        ],
+        "nature": "Careful",
+        "evs": {
+          "hp": 0,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 2,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Terrakion",
+        "ability": "Justified",
+        "level": 50,
+        "item": "Life Orb",
+        "moves": [
+          "Rock Slide",
+          "Close Combat",
+          "Iron Head",
+          "High Horsepower"
+        ],
+        "nature": "Jolly",
+        "evs": {
+          "hp": 28,
+          "atk": 21,
+          "def": 6,
+          "spa": 0,
+          "spd": 7,
+          "spe": 4
+        }
+      },
+      {
+        "species": "Arcanine-Hisui",
+        "ability": "Rock Head",
+        "level": 50,
+        "item": "Focus Sash",
+        "moves": [
+          "Head Smash",
+          "Flare Blitz",
+          "Extreme Speed",
+          "Protect"
+        ],
+        "nature": "Adamant",
+        "evs": {
+          "hp": 0,
+          "atk": 32,
+          "def": 0,
+          "spa": 0,
+          "spd": 2,
+          "spe": 32
+        }
+      }
+    ],
+    "629e79dbbf78c6f7a084": [
+      {
+        "species": "Glimmora",
+        "ability": "Toxic Debris",
+        "level": 50,
+        "item": "Glimmoranite",
+        "moves": [
+          "Power Gem",
+          "Sludge Bomb",
+          "Earth Power",
+          "Spiky Shield"
+        ],
+        "nature": "Calm",
+        "evs": {
+          "hp": 0,
+          "atk": 0,
+          "def": 7,
+          "spa": 32,
+          "spd": 5,
+          "spe": 22
+        }
+      },
+      {
+        "species": "Sylveon",
+        "ability": "Pixilate",
+        "level": 50,
+        "item": "Leftovers",
+        "moves": [
+          "Hyper Voice",
+          "Hyper Beam",
+          "Moonblast",
+          "Quick Attack"
+        ],
+        "nature": "Timid",
+        "evs": {
+          "hp": 4,
+          "atk": 0,
+          "def": 32,
+          "spa": 23,
+          "spd": 7,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Milotic",
+        "ability": "Competitive",
+        "level": 50,
+        "item": "Adrenaline Orb",
+        "moves": [
+          "Muddy Water",
+          "Coil",
+          "Hypnosis",
+          "Recover"
+        ],
+        "nature": "Modest",
+        "evs": {
+          "hp": 0,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 24,
+          "spe": 10
+        }
+      },
+      {
+        "species": "Ninetales-Alola",
+        "ability": "Snow Warning",
+        "level": 50,
+        "item": "Choice Specs",
+        "moves": [
+          "Blizzard",
+          "Encore",
+          "Protect",
+          "Aurora Veil"
+        ],
+        "nature": "Timid",
+        "evs": {
+          "hp": 3,
+          "atk": 0,
+          "def": 30,
+          "spa": 27,
+          "spd": 1,
+          "spe": 5
+        }
+      },
+      {
+        "species": "Sneasler",
+        "ability": "Unburden",
+        "level": 50,
+        "item": "Focus Sash",
+        "moves": [
+          "Close Combat",
+          "Dire Claw",
+          "Acrobatics",
+          "Protect"
+        ],
+        "nature": "Adamant",
+        "evs": {
+          "hp": 1,
+          "atk": 23,
+          "def": 9,
+          "spa": 0,
+          "spd": 1,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Garchomp",
+        "ability": "Rough Skin",
+        "level": 50,
+        "item": "Garchompite Z",
+        "moves": [
+          "Earth Power",
+          "Dragon Pulse",
+          "Flamethrower",
+          "Protect"
+        ],
+        "nature": "Timid",
+        "evs": {
+          "hp": 2,
+          "atk": 0,
+          "def": 4,
+          "spa": 22,
+          "spd": 6,
+          "spe": 32
+        }
+      }
+    ],
+    "cc5841e55169fd1bb8cc": [
+      {
+        "species": "Raichu",
+        "ability": "Lightning Rod",
+        "level": 50,
+        "item": "Raichunite Y",
+        "moves": [
+          "Thunder",
+          "Thunderbolt",
+          "Focus Blast",
+          "Protect"
+        ],
+        "nature": "Bold",
+        "evs": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 29,
+          "spd": 3,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Staraptor",
+        "ability": "Intimidate",
+        "level": 50,
+        "item": "Choice Scarf",
+        "moves": [
+          "Brave Bird",
+          "Close Combat",
+          "Tailwind",
+          "Protect"
+        ],
+        "nature": "Impish",
+        "evs": {
+          "hp": 1,
+          "atk": 29,
+          "def": 0,
+          "spa": 0,
+          "spd": 5,
+          "spe": 31
+        }
+      },
+      {
+        "species": "Tyranitar",
+        "ability": "Sand Stream",
+        "level": 50,
+        "item": "Tyranitarite",
+        "moves": [
+          "Rock Slide",
+          "Knock Off",
+          "Protect",
+          "Low Kick"
+        ],
+        "nature": "Brave",
+        "evs": {
+          "hp": 0,
+          "atk": 17,
+          "def": 8,
+          "spa": 0,
+          "spd": 9,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Basculegion",
+        "ability": "Adaptability",
+        "level": 50,
+        "item": "Spell Tag",
+        "moves": [
+          "Wave Crash",
+          "Last Respects",
+          "Aqua Jet",
+          "Protect"
+        ],
+        "nature": "Adamant",
+        "evs": {
+          "hp": 31,
+          "atk": 29,
+          "def": 2,
+          "spa": 0,
+          "spd": 0,
+          "spe": 4
+        }
+      },
+      {
+        "species": "Ninetales-Alola",
+        "ability": "Snow Warning",
+        "level": 50,
+        "item": "Never-Melt Ice",
+        "moves": [
+          "Blizzard",
+          "Encore",
+          "Protect",
+          "Aurora Veil"
+        ],
+        "nature": "Quiet",
+        "evs": {
+          "hp": 11,
+          "atk": 0,
+          "def": 8,
+          "spa": 30,
+          "spd": 12,
+          "spe": 5
+        }
+      },
+      {
+        "species": "Glimmora",
+        "ability": "Toxic Debris",
+        "level": 50,
+        "item": "Focus Sash",
+        "moves": [
+          "Power Gem",
+          "Sludge Bomb",
+          "Earth Power",
+          "Spiky Shield"
+        ],
+        "nature": "Calm",
+        "evs": {
+          "hp": 0,
+          "atk": 0,
+          "def": 32,
+          "spa": 31,
+          "spd": 1,
+          "spe": 2
+        }
+      }
+    ],
+    "cd7fd13e4d2f0baa48e5": [
+      {
+        "species": "Sneasler",
+        "ability": "Unburden",
+        "level": 50,
+        "item": "Focus Sash",
+        "moves": [
+          "Close Combat",
+          "Dire Claw",
+          "Acrobatics",
+          "Protect"
+        ],
+        "nature": "Impish",
+        "evs": {
+          "hp": 2,
+          "atk": 26,
+          "def": 29,
+          "spa": 0,
+          "spd": 5,
+          "spe": 4
+        }
+      },
+      {
+        "species": "Ninetales-Alola",
+        "ability": "Snow Warning",
+        "level": 50,
+        "item": "Light Clay",
+        "moves": [
+          "Blizzard",
+          "Encore",
+          "Protect",
+          "Aurora Veil"
+        ],
+        "nature": "Timid",
+        "evs": {
+          "hp": 4,
+          "atk": 0,
+          "def": 32,
+          "spa": 20,
+          "spd": 1,
+          "spe": 9
+        }
+      },
+      {
+        "species": "Garchomp",
+        "ability": "Rough Skin",
+        "level": 50,
+        "item": "Soft Sand",
+        "moves": [
+          "Earthquake",
+          "Dragon Claw",
+          "Rock Slide",
+          "Protect"
+        ],
+        "nature": "Careful",
+        "evs": {
+          "hp": 0,
+          "atk": 26,
+          "def": 1,
+          "spa": 0,
+          "spd": 9,
+          "spe": 30
+        }
+      },
+      {
+        "species": "Latios",
+        "ability": "Levitate",
+        "level": 50,
+        "item": "Life Orb",
+        "moves": [
+          "Draco Meteor",
+          "Luster Purge",
+          "Tailwind",
+          "Protect"
+        ],
+        "nature": "Quiet",
+        "evs": {
+          "hp": 0,
+          "atk": 0,
+          "def": 32,
+          "spa": 24,
+          "spd": 3,
+          "spe": 7
+        }
+      },
+      {
+        "species": "Charizard",
+        "ability": "Blaze",
+        "level": 50,
+        "item": "Charizardite Y",
+        "moves": [
+          "Heat Wave",
+          "Flamethrower",
+          "Solar Beam",
+          "Protect"
+        ],
+        "nature": "Calm",
+        "evs": {
+          "hp": 2,
+          "atk": 0,
+          "def": 5,
+          "spa": 14,
+          "spd": 32,
+          "spe": 13
+        }
+      },
+      {
+        "species": "Gardevoir",
+        "ability": "Trace",
+        "level": 50,
+        "item": "Gardevoirite",
+        "moves": [
+          "Hyper Voice",
+          "Expanding Force",
+          "Trick Room",
+          "Protect"
+        ],
+        "nature": "Timid",
+        "evs": {
+          "hp": 14,
+          "atk": 0,
+          "def": 1,
+          "spa": 19,
+          "spd": 0,
+          "spe": 32
+        }
+      }
+    ],
+    "f0bb2823b9c65d672779": [
+      {
+        "species": "Regieleki",
+        "ability": "Transistor",
+        "level": 50,
+        "item": "Life Orb",
+        "moves": [
+          "Electroweb",
+          "Thunderbolt",
+          "Volt Switch",
+          "Protect"
+        ],
+        "nature": "Timid",
+        "evs": {
+          "hp": 2,
+          "atk": 0,
+          "def": 0,
+          "spa": 32,
+          "spd": 6,
+          "spe": 26
+        }
+      },
+      {
+        "species": "Glimmora",
+        "ability": "Toxic Debris",
+        "level": 50,
+        "item": "Focus Sash",
+        "moves": [
+          "Power Gem",
+          "Sludge Bomb",
+          "Earth Power",
+          "Spiky Shield"
+        ],
+        "nature": "Modest",
+        "evs": {
+          "hp": 2,
+          "atk": 0,
+          "def": 8,
+          "spa": 28,
+          "spd": 20,
+          "spe": 8
+        }
+      },
+      {
+        "species": "Sneasler",
+        "ability": "Unburden",
+        "level": 50,
+        "item": "Grassy Seed",
+        "moves": [
+          "Close Combat",
+          "Dire Claw",
+          "Acrobatics",
+          "Protect"
+        ],
+        "nature": "Careful",
+        "evs": {
+          "hp": 3,
+          "atk": 32,
+          "def": 28,
+          "spa": 0,
+          "spd": 3,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Ninetales-Alola",
+        "ability": "Snow Warning",
+        "level": 50,
+        "item": "Choice Specs",
+        "moves": [
+          "Blizzard",
+          "Encore",
+          "Protect",
+          "Aurora Veil"
+        ],
+        "nature": "Timid",
+        "evs": {
+          "hp": 32,
+          "atk": 0,
+          "def": 1,
+          "spa": 24,
+          "spd": 9,
+          "spe": 0
+        }
+      },
+      {
+        "species": "Froslass",
+        "ability": "Cursed Body",
+        "level": 50,
+        "item": "Froslassite",
+        "moves": [
+          "Blizzard",
+          "Shadow Ball",
+          "Icy Wind",
+          "Protect"
+        ],
+        "nature": "Modest",
+        "evs": {
+          "hp": 1,
+          "atk": 0,
+          "def": 5,
+          "spa": 25,
+          "spd": 3,
+          "spe": 32
+        }
+      },
+      {
+        "species": "Indeedee-F",
+        "ability": "Psychic Surge",
+        "level": 50,
+        "item": "Psychic Seed",
+        "moves": [
+          "Follow Me",
+          "Psychic",
+          "Helping Hand",
+          "Protect"
+        ],
+        "nature": "Bold",
+        "evs": {
+          "hp": 0,
+          "atk": 0,
+          "def": 11,
+          "spa": 27,
+          "spd": 23,
+          "spe": 5
+        }
+      }
+    ]
+  },
+  "sha256": "0e028e08079ee49c2e8a29dcbb42dc98a6380ab3b4e8aa9c8602163fc57794bb"
+}

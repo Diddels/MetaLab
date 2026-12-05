@@ -22,6 +22,10 @@ function actionScore(action, observation) {
   }, 0);
 }
 function makePolicy(name, seed) {
+  if (/^(control|pressure)-v[12]$/.test(name)) {
+    const [style,version]=name.split('-');
+    return require('./tactical-policy.cjs').makePlayer(seed, style, version);
+  }
   const choose = chooser(seed);
   if (name === 'random-legal-v1') return (_observation, actions) => choose(actions);
   if (name !== 'attack-first-v1') throw new Error('Unknown policy');

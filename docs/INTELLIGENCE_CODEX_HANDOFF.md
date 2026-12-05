@@ -28,6 +28,14 @@ The requested first team search now runs under [intelligence/top20](../intellige
 
 A follow-up tested the Heatran/Primarina substitution and partner-build changes in a four-cell comparison on a second roster-disjoint panel, 1,008 games per cell. The tuned team with Heatran won 513, and the tuned team with Primarina won 493. Team 8 also lost 98 of 120 fresh head-to-head games to Team 9. See the [experiment report](../intelligence/top20/RESULTS.md) for all 12 standings, sets for the winning six, and paired uncertainty estimates.
 
+## Reusable team search and 40-species doubles study
+
+The base research package now shares its battle loop, tactical policies, team mutations and paired build comparisons across experiments. The 40-species search uses the original watchlist plus 20 additions derived from 266 tournament sheets. It screens 4,096 different sixes in 50 games each, tests 256 challengers and qualifies 12 individual teams. Source checksums, hidden-stat assumptions, elimination rules, a separate confirmation panel and reproduction commands are in the [doubles study](../intelligence/doubles40/README.md).
+
+The new Kingambit target yields 14 HP / 21 Atk / 31 Def Adamant with Chople Berry. It survives unboosted max-Attack Adamant Sneasler's noncritical Close Combat at full HP, while +1 Adamant exceeds the maximum legal physical bulk even with Chople. A separate damage implementation and 512 seeded battle positions exercise this distinction. Its complete-team comparison was 345–663 against 334–674 for the existing Jolly Lum build on the same tournament opponents. Replay import, human comparison, best-of-three adaptation and independently learned Battle AI policies remain open.
+
+The final audit counted 261,336 completed games, including 1,008 primary and 1,120 confirmation games per finalist. Team 2 led the primary sample at 729–279. Its 775–345 confirmation record passed the 60% benchmark on these modeled opponents with a 95% roster-bootstrap interval of 63.4–75.0%. The primary and confirmation events were distinct from training. Actual tournament or ladder performance remains open.
+
 ## First task: a real, reproducible simulation substrate
 
 1. Inspect upstream Pokémon Showdown simulator and verify the actual format IDs (candidate: gen9championsvgc2026regmd and gen9championsvgc2026regmdbo3), current support for Champions stat points, species, items, Mega Evolution and doubles rules. Inspect source and pin an exact upstream revision or package version; respect licenses. If no compatible build is available, document the missing features, fail closed, and do not silently substitute Scarlet/Violet mechanics. This uses a mechanics dependency, not an external battle AI.

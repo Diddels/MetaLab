@@ -1,0 +1,267 @@
+{
+  "source": "c709a686feda3b058ae9d5872550b6bc42f0fe2fc820ae558c28d1c2f6ab7c3b",
+  "winner": [
+    {
+      "species": "Froslass",
+      "ability": "Cursed Body",
+      "level": 50,
+      "item": "Froslassite",
+      "moves": [
+        "Blizzard",
+        "Shadow Ball",
+        "Icy Wind",
+        "Protect"
+      ],
+      "nature": "Quiet",
+      "evs": {
+        "hp": 0,
+        "atk": 0,
+        "def": 11,
+        "spa": 23,
+        "spd": 0,
+        "spe": 32
+      }
+    },
+    {
+      "species": "Kingambit",
+      "ability": "Defiant",
+      "level": 50,
+      "item": "Lum Berry",
+      "moves": [
+        "Kowtow Cleave",
+        "Iron Head",
+        "Sucker Punch",
+        "Protect"
+      ],
+      "nature": "Jolly",
+      "evs": {
+        "hp": 5,
+        "atk": 20,
+        "def": 2,
+        "spa": 0,
+        "spd": 7,
+        "spe": 32
+      }
+    },
+    {
+      "species": "Farigiraf",
+      "ability": "Armor Tail",
+      "level": 50,
+      "item": "Twisted Spoon",
+      "moves": [
+        "Trick Room",
+        "Psychic",
+        "Hyper Voice",
+        "Protect"
+      ],
+      "nature": "Bold",
+      "evs": {
+        "hp": 6,
+        "atk": 0,
+        "def": 0,
+        "spa": 26,
+        "spd": 2,
+        "spe": 32
+      }
+    },
+    {
+      "species": "Regieleki",
+      "ability": "Transistor",
+      "level": 50,
+      "item": "Life Orb",
+      "moves": [
+        "Electroweb",
+        "Thunderbolt",
+        "Volt Switch",
+        "Protect"
+      ],
+      "nature": "Timid",
+      "evs": {
+        "hp": 22,
+        "atk": 0,
+        "def": 5,
+        "spa": 32,
+        "spd": 4,
+        "spe": 3
+      }
+    },
+    {
+      "species": "Primarina",
+      "ability": "Liquid Voice",
+      "level": 50,
+      "item": "Sitrus Berry",
+      "moves": [
+        "Hyper Voice",
+        "Moonblast",
+        "Ice Beam",
+        "Protect"
+      ],
+      "nature": "Quiet",
+      "evs": {
+        "hp": 4,
+        "atk": 0,
+        "def": 7,
+        "spa": 19,
+        "spd": 32,
+        "spe": 4
+      }
+    },
+    {
+      "species": "Basculegion",
+      "ability": "Adaptability",
+      "level": 50,
+      "item": "Spell Tag",
+      "moves": [
+        "Wave Crash",
+        "Last Respects",
+        "Aqua Jet",
+        "Protect"
+      ],
+      "nature": "Impish",
+      "evs": {
+        "hp": 6,
+        "atk": 28,
+        "def": 31,
+        "spa": 0,
+        "spd": 1,
+        "spe": 0
+      }
+    }
+  ],
+  "counter": [
+    {
+      "species": "Charizard",
+      "ability": "Blaze",
+      "level": 50,
+      "item": "Charizardite Y",
+      "moves": [
+        "Heat Wave",
+        "Flamethrower",
+        "Solar Beam",
+        "Protect"
+      ],
+      "nature": "Bold",
+      "evs": {
+        "hp": 8,
+        "atk": 0,
+        "def": 32,
+        "spa": 25,
+        "spd": 1,
+        "spe": 0
+      }
+    },
+    {
+      "species": "Rillaboom",
+      "ability": "Grassy Surge",
+      "level": 50,
+      "item": "Assault Vest",
+      "moves": [
+        "Fake Out",
+        "Grassy Glide",
+        "Wood Hammer",
+        "High Horsepower"
+      ],
+      "nature": "Adamant",
+      "evs": {
+        "hp": 26,
+        "atk": 17,
+        "def": 3,
+        "spa": 0,
+        "spd": 4,
+        "spe": 16
+      }
+    },
+    {
+      "species": "Sneasler",
+      "ability": "Unburden",
+      "level": 50,
+      "item": "Grassy Seed",
+      "moves": [
+        "Close Combat",
+        "Dire Claw",
+        "Acrobatics",
+        "Protect"
+      ],
+      "nature": "Careful",
+      "evs": {
+        "hp": 26,
+        "atk": 32,
+        "def": 3,
+        "spa": 0,
+        "spd": 2,
+        "spe": 3
+      }
+    },
+    {
+      "species": "Garchomp",
+      "ability": "Rough Skin",
+      "level": 50,
+      "item": "Garchompite Z",
+      "moves": [
+        "Earth Power",
+        "Dragon Pulse",
+        "Flamethrower",
+        "Protect"
+      ],
+      "nature": "Quiet",
+      "evs": {
+        "hp": 6,
+        "atk": 0,
+        "def": 32,
+        "spa": 28,
+        "spd": 0,
+        "spe": 0
+      }
+    },
+    {
+      "species": "Dondozo",
+      "ability": "Unaware",
+      "level": 50,
+      "item": "Leftovers",
+      "moves": [
+        "Wave Crash",
+        "Heavy Slam",
+        "Earthquake",
+        "Protect"
+      ],
+      "nature": "Adamant",
+      "evs": {
+        "hp": 0,
+        "atk": 18,
+        "def": 32,
+        "spa": 0,
+        "spd": 2,
+        "spe": 14
+      }
+    },
+    {
+      "species": "Basculegion",
+      "ability": "Adaptability",
+      "level": 50,
+      "item": "Choice Scarf",
+      "moves": [
+        "Wave Crash",
+        "Last Respects",
+        "Aqua Jet",
+        "Protect"
+      ],
+      "nature": "Adamant",
+      "evs": {
+        "hp": 0,
+        "atk": 19,
+        "def": 27,
+        "spa": 0,
+        "spd": 13,
+        "spe": 7
+      }
+    }
+  ],
+  "kingambitBefore": {
+    "hp": 0,
+    "atk": 18,
+    "def": 11,
+    "spa": 0,
+    "spd": 32,
+    "spe": 5
+  }
+}

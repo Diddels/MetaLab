@@ -94,6 +94,7 @@ class Match {
   #battle;
   #history = [];
   #sheets;
+  #choices = {};
   constructor(config) {
     const { format = FORMAT, teams, seed } = config;
     if (format !== FORMAT) throw new Error('Only individual M-D games are supported');
@@ -127,7 +128,11 @@ class Match {
     return structuredClone({ side: id, turn: this.#battle.turn, sheets: this.#sheets,
       request: this.#battle.ended ? null : side.activeRequest, events });
   }
-  legalActions(id) { return options(this.#battle, this.#side(id)); }
+  legalActions(id) {
+    const side = this.#side(id);
+    this.#choices[id] ??= options(this.#battle, side);
+    return this.#choices[id].slice();
+  }
   terminalResult() {
     return this.#battle.ended ? { winner: this.#battle.winner || null, turns: this.#battle.turn } : null;
   }
@@ -149,9 +154,11 @@ class Match {
     } catch (error) {
       // A late rejection (e.g. a privately trapped switch) must not leave the first choice queued.
       this.#battle = Match.restore(this.serialize()).#battle;
+      this.#choices = {};
       throw error;
     }
     this.#history.push({ p1: actions.p1, p2: actions.p2 });
+    this.#choices = {};
     return this.terminalResult();
   }
   serialize() {
