@@ -50,10 +50,10 @@ function calculateNow(){
  $('lab-results')?.scrollIntoView({block:'nearest',behavior:'smooth'});
 }
 function selectControl(label,options,value,fn){
- const box=el('label',label,'lab-field'),s=el('select');for(const [v,t] of options){const o=el('option',t);o.value=v;s.append(o);}s.value=String(value??'');s.onchange=()=>fn(s.value);box.append(s);return box;
+ const box=el('label',label,'lab-field'),s=el('select');s.setAttribute('aria-label',label);for(const [v,t] of options){const o=el('option',t);o.value=v;s.append(o);}s.value=String(value??'');s.onchange=()=>fn(s.value);box.append(s);return box;
 }
-function checkControl(label,on,fn){const l=el('label',undefined,'lab-check'),i=el('input');i.type='checkbox';i.checked=!!on;i.onchange=()=>fn(i.checked);l.append(i,document.createTextNode(label));return l;}
-function numberControl(label,value,min,max,fn){const l=el('label',label,'lab-field'),i=el('input');i.type='number';i.min=min;i.max=max;i.step=1;i.value=value;i.onchange=()=>{const v=Number(i.value);if(Number.isInteger(v)&&v>=min&&v<=max)fn(v);else i.value=value;};l.append(i);return l;}
+function checkControl(label,on,fn){const l=el('label',undefined,'lab-check'),i=el('input');i.type='checkbox';i.setAttribute('aria-label',label);i.checked=!!on;i.onchange=()=>fn(i.checked);l.append(i,document.createTextNode(label));return l;}
+function numberControl(label,value,min,max,fn){const l=el('label',label,'lab-field'),i=el('input');i.type='number';i.setAttribute('aria-label',label);i.min=min;i.max=max;i.step=1;i.value=value;i.onchange=()=>{const v=Number(i.value);if(Number.isInteger(v)&&v>=min&&v<=max)fn(v);else i.value=value;};l.append(i);return l;}
 function speciesControl(p,change){
  const box=el('div',undefined,'lab-species'),q=el('input'),s=el('select');q.type='search';q.placeholder='Search Pokémon / forms';q.setAttribute('aria-label','Filter Pokémon');s.setAttribute('aria-label','Select Pokémon');
  const fill=()=>{s.replaceChildren();const placeholder=el('option','Choose Pokémon…');placeholder.value='';s.append(placeholder);const text=id(q.value);for(const n of formNames.filter(n=>!text||id(n).includes(text)||id(displayName(n)).includes(text)||n===p.name)){const o=el('option',displayName(n));o.value=n;s.append(o);}s.value=p.name;};
@@ -92,7 +92,7 @@ function chosenMove(p,key){
 }
 function moveControl(p,key,label){
  chosenMove(p,key);
- const legal=legalCalcMoves(p,true),selected=bestMoves(p),box=el('label',label,'lab-field'),s=el('select');
+ const legal=legalCalcMoves(p,true),selected=bestMoves(p),box=el('label',label,'lab-field'),s=el('select');s.setAttribute('aria-label',label);
  const add=(parent,n,t)=>{const o=el('option',t);o.value=n;parent.append(o);};
  add(s,'','Choose damaging move…');
  if(selected.length){const g=el('optgroup');g.label='Selected moveset';for(const n of selected)add(g,n,n);s.append(g);}
