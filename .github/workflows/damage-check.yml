@@ -32,3 +32,11 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/metalab-qa" --ignore-scripts --no-audit --no-fund playwright@1.56.1
           "$RUNNER_TEMP/metalab-qa/node_modules/.bin/playwright" install --with-deps chromium
           NODE_PATH="$RUNNER_TEMP/metalab-qa/node_modules" node tests/browser-smoke.test.cjs
+      - name: Save browser failure screenshot
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-qa-failure
+          path: browser-qa-failure.png
+          if-no-files-found: ignore
+          retention-days: 7
