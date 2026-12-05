@@ -27,3 +27,5 @@ const [a,b]=plain.range(),[x,y]=reduced.range();
 assert.ok(a>0&&b>=a&&x<a&&y<b);
 console.log('Champions browser bundle smoke test passed: High Horsepower',a,b,'vs Shuca',x,y);
 NODE
+
+node tests/damage-lab.test.cjs
