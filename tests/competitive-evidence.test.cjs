@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 const {loadCatalogue}=require('../scripts/evidence-catalogue.cjs');
-const {points,parsePaste,normalizeMember,eventMetadata,normalizeStandings,normalizeLadder,KICKOFF}=require('../scripts/competitive-evidence.cjs');
+const {points,parsePaste,normalizeMember,eventMetadata,normalizeStandings,normalizeLadder,benchmarkIndex,KICKOFF}=require('../scripts/competitive-evidence.cjs');
 const c=loadCatalogue(),now=Date.parse('2026-12-05T12:00:00Z');
 const p={species:'Rillaboom',item:'Assault Vest',ability:'Grassy Surge',nature:'Adamant',moves:['Fake Out','Wood Hammer','Grassy Glide','U-turn']};
 const r=normalizeMember(p,c);assert.equal(r.completeSet,true,r.issues.join(','));
@@ -42,3 +42,13 @@ const ladder=normalizeLadder(raw,c,now);assert.equal(ladder.jointSets,false);ass
 assert.throws(()=>normalizeLadder({...raw,season:'M-8'},c,now),/season/);
 assert.throws(()=>normalizeLadder({...raw,format:'singles'},c,now),/format/);
 console.log('Competitive evidence QA passed: catalogue validation, unknown spreads, Mega eligibility, regulation isolation, all entrants, top-20 selection and independent ladder distributions.');
+const index=benchmarkIndex([a,b],ladder).find(x=>x.species==='Rillaboom');
+assert.equal(index.finalTop20.length,19);
+assert.equal(index.otherFinal.length,5);
+assert.equal(index.provisional.length,24);
+assert.equal(index.finalTop20[0].statPoints,null);
+assert.equal(index.ladderMarginals.jointSets,false);
+assert.equal(index.ladderMarginals.spreads[0].statPoints.atk,32);
+assert.equal(index.finalTop20[0].spreadStatus,'unknown','Ladder marginals must never fill tournament sheet');
+assert.equal(eventMetadata({...d,id:'verified',name:'Standard Regulation M-D event',format:'CH_MD'},now,new Set(['VGC:CH_MD'])).formatConflict,false);
+console.log('Benchmark index separation QA passed.');
