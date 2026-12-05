@@ -1,0 +1,32 @@
+name: Competitive evidence QA
+on:
+  pull_request:
+    paths:
+      - 'scripts/*evidence*.cjs'
+      - 'tests/competitive-evidence.test.cjs'
+      - 'site/index.html'
+      - '.github/workflows/evidence-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate evidence normalization and catalogue
+        run: node tests/competitive-evidence.test.cjs
+      - name: Fetch current M-D evidence from documented APIs
+        run: node scripts/collect-evidence.cjs --out=evidence-qa/M-D
+      - name: Retain QA snapshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: competitive-evidence-qa
+          path: evidence-qa/
+          if-no-files-found: ignore
+          retention-days: 30
