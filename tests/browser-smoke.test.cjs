@@ -87,6 +87,14 @@ const server=http.createServer(async(req,res)=>{
   assert.equal(await page.locator('#view-optimizer').isVisible(),true);
   assert.equal(await page.locator('#lab-calculate').isDisabled(),true);
   assert.equal(await page.locator('#damageLab .lab-attack-select select').count(),1);
+  await navigate('strategy');
+  assert.equal(await page.locator('#view-strategy').isVisible(),true);
+  assert.match(await page.locator('#view-strategy').innerText(),/Coming soon/);
+  assert.equal(await page.locator('#view-optimizer').isVisible(),false);
+  assert.equal(await page.locator('script[src*="strategy/"]').count(),0,'Research engine must remain offline');
+  await page.locator('#view-strategy').getByRole('button',{name:'Open Team Check'}).click();
+  assert.equal(await page.locator('#view-coach').isVisible(),true);
+  assert.equal(await page.evaluate(()=>JSON.stringify(current().team)),teamBefore);
   assert.equal(errors.length,0,errors.join('\n'));
   console.log('Browser QA passed: empty state, legal attacks, live damage, transfers, reset, no team mutation, mobile navigation.');
  }catch(err){
