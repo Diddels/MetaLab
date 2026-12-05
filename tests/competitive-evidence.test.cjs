@@ -52,3 +52,28 @@ assert.equal(index.ladderMarginals.spreads[0].statPoints.atk,32);
 assert.equal(index.finalTop20[0].spreadStatus,'unknown','Ladder marginals must never fill tournament sheet');
 assert.equal(eventMetadata({...d,id:'verified',name:'Standard Regulation M-D event',format:'CH_MD'},now,new Set(['VGC:CH_MD'])).formatConflict,false);
 console.log('Benchmark index separation QA passed.');
+
+// A provider refusal is not an empty tournament, and does not erase the
+// independently fetched ladder. Keep the failing endpoint and reason.
+const {collect,fetchJSON}=require('../scripts/collect-evidence.cjs');
+(async()=>{
+ const url='https://play.limitlesstcg.com/api/tournaments/'+KICKOFF+'/details';
+ let rejection;
+ try{await fetchJSON(url,async()=>({ok:false,status:400,text:async()=>JSON.stringify({error:'Tournament not completed'})}));}
+ catch(e){rejection=e;}
+ assert.equal(rejection.httpStatus,400);
+ assert.ok(rejection.message.includes('/details'));
+ assert.ok(rejection.message.includes('Tournament not completed'));
+ const partial=await collect({catalogue:c,now,fetcher:async u=>{
+  if(u.includes('limitlesstcg.com'))throw rejection;
+  return raw;
+ }});
+ assert.equal(partial.events.length,0);
+ assert.equal(partial.readiness.kickoff,'unavailable');
+ assert.equal(partial.readiness.ladder,'available');
+ assert.equal(partial.readiness.finalReferenceTeams,0);
+ assert.equal(partial.errors[0].stage,'details');
+ assert.equal(partial.errors[0].httpStatus,400);
+ assert.equal(partial.benchmarkIndex[0].finalTop20.length,0);
+ console.log('Provider failure isolation QA passed.');
+})().catch(e=>{console.error(e);process.exitCode=1;});
