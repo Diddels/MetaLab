@@ -152,15 +152,16 @@ function combatant(key,title){
  card.append(selectControl('Load from my team',[['','Choose a team member…'],...team],p.sourceSlot>=0?String(p.sourceSlot):'',v=>{if(v!=='')change(fromTeam(Number(v)));}));
  if(!p.name){card.append(el('p','Pick a Pokémon or load one from your team.','lab-placeholder'));return card;}
  const quick=el('div',undefined,'lab-build-summary');quick.dataset.combatant=key;quick.append(el('strong',(p.nature||'Neutral')+' · '+(p.item||'No item')),el('small',spreadSummary(parseSP(p.sp||'')||[0,0,0,0,0,0])||'0 Stat Points'));card.append(quick);
- const advanced=el('details',undefined,'lab-advanced');advanced.append(el('summary','Edit build'));const h=btn('Load historical choices',()=>change(loadHistory(p)));advanced.append(h,el('small','Historical choices + role template; not a verified complete M-D set.'));
+ const advanced=el('details',undefined,'lab-advanced');advanced.append(el('summary','Advanced build settings'));const h=btn('Load historical choices',()=>change(loadHistory(p)));advanced.append(h,el('small','Historical choices + role template; not a verified complete M-D set.'));
  const g=el('div',undefined,'lab-grid');
  const ability=exactForm(p.name)?.stone?megaAbilities(p.name):abilityOptions(p.name);
- g.append(selectControl('Ability',[['','Unspecified / none'],...ability.map(a=>[a,a])],exactForm(p.name)?.stone?ability[0]:p.ability,v=>{p.ability=v;updateOutput();}),selectControl('Item',[['','None'],...availableItems(p.name).map(n=>[n,n])],p.item,v=>{const oldName=p.name,oldItem=p.item;if(!changeHeldItem(p,v)){renderDamageLab();return;}sanitizeCalcMoves(p);if(p.name!==oldName||(oldItem==='Assault Vest')!==(p.item==='Assault Vest')){const refresh=lab.calculated;clearResults();lab.calculated=refresh&&calculationReady()&&(lab.mode==='quick'||lab.mode==='compare'||lab.mode==='team'&&lab.teamMode==='pair');renderDamageLab();}else updateOutput();}),selectControl('Nature',Object.keys(NATURES).map(n=>[n,natureLabel(n)]),natureName(p.nature)||'Hardy',v=>{p.nature=v;updateOutput();}),numberControl('Current HP %',p.hp||100,1,100,v=>{p.hp=v;updateOutput();}),selectControl('Status',[['','None'],['brn','Burn'],['par','Paralysis'],['psn','Poison'],['tox','Bad poison'],['slp','Sleep'],['frz','Freeze']],p.status,v=>{p.status=v;updateOutput();}),checkControl('Conditional ability active',p.abilityOn,v=>{p.abilityOn=v;updateOutput();}));
- advanced.append(g);
- const detail=el('details');detail.append(el('summary','Advanced · stages and moves'));
- const points=parseSP(p.sp||'')||[0,0,0,0,0,0],spGrid=el('div',undefined,'lab-grid'),note=el('small',points.reduce((a,b)=>a+b,0)+' / 66 points');
+ g.append(selectControl('Ability',[['','Unspecified / none'],...ability.map(a=>[a,a])],exactForm(p.name)?.stone?ability[0]:p.ability,v=>{p.ability=v;updateOutput();}),selectControl('Item',[['','None'],...availableItems(p.name).map(n=>[n,n])],p.item,v=>{const oldName=p.name,oldItem=p.item;if(!changeHeldItem(p,v)){renderDamageLab();return;}sanitizeCalcMoves(p);if(p.name!==oldName||(oldItem==='Assault Vest')!==(p.item==='Assault Vest')){const refresh=lab.calculated;clearResults();lab.calculated=refresh&&calculationReady()&&(lab.mode==='quick'||lab.mode==='compare'||lab.mode==='team'&&lab.teamMode==='pair');renderDamageLab();}else updateOutput();}),selectControl('Nature',Object.keys(NATURES).map(n=>[n,natureLabel(n)]),natureName(p.nature)||'Hardy',v=>{p.nature=v;updateOutput();}));
+ const conditions=el('div',undefined,'lab-grid');conditions.append(numberControl('Current HP %',p.hp||100,1,100,v=>{p.hp=v;updateOutput();}),selectControl('Status',[['','None'],['brn','Burn'],['par','Paralysis'],['psn','Poison'],['tox','Bad poison'],['slp','Sleep'],['frz','Freeze']],p.status,v=>{p.status=v;updateOutput();}),checkControl('Conditional ability active',p.abilityOn,v=>{p.abilityOn=v;updateOutput();}));
+ card.append(g);advanced.append(conditions);
+ const detail=el('details');detail.append(el('summary','Stat stages and moves'));
+ const points=parseSP(p.sp||'')||[0,0,0,0,0,0],spGrid=el('div',undefined,'lab-grid lab-sp-grid'),note=el('small',points.reduce((a,b)=>a+b,0)+' / 66 points');
  fields6.forEach((s,i)=>spGrid.append(numberControl(s,points[i],0,32,v=>{const next=parseSP(p.sp||'')||points.slice();next[i]=v;p.sp=next.join(' / ');note.textContent=next.reduce((a,b)=>a+b,0)+' / 66 points'+(validSP(next)?'':' · Invalid');updateOutput();})));
- advanced.append(spGrid,note,selectControl('Role template',[['','Choose preset…'],...ROLE_SPREADS.map(r=>[r.id,r.label])],'',v=>{if(v&&applyRoleSpread(p,v)){const refresh=lab.calculated;clearResults();lab.calculated=refresh&&calculationReady()&&(lab.mode==='quick'||lab.mode==='compare'||lab.mode==='team'&&lab.teamMode==='pair');renderDamageLab();}}));
+ card.append(spGrid,note);advanced.append(selectControl('Role template',[['','Choose preset…'],...ROLE_SPREADS.map(r=>[r.id,r.label])],'',v=>{if(v&&applyRoleSpread(p,v)){const refresh=lab.calculated;clearResults();lab.calculated=refresh&&calculationReady()&&(lab.mode==='quick'||lab.mode==='compare'||lab.mode==='team'&&lab.teamMode==='pair');renderDamageLab();}}));
  const boosts=el('div',undefined,'lab-grid');fields6.slice(1).forEach((s,i)=>boosts.append(numberControl(s+' stage',p.stages?.[i]||0,-6,6,v=>{p.stages??=[0,0,0,0,0];p.stages[i]=v;updateOutput();})));detail.append(boosts);
  for(const k of MOVE_FIELDS)detail.append(selectControl('Move '+k.slice(-1),[['','Empty'],...legalCalcMoves(p).filter(n=>!MOVE_FIELDS.some(other=>other!==k&&p[other]===n)).map(n=>[n,n])],p[k],v=>{if(chooseMove(p,k,v)){if(key==='a')lab.move='';if(key==='second')lab.move2='';clearResults();renderDamageLab();}}));
  advanced.append(detail);card.append(advanced);return card;
@@ -247,10 +248,6 @@ function searchBenchmark(goal,a,d,m,b){
  // Unusual moves/abilities can depend on additional stats. This remains a
  // bounded, objective-axis search, not an exhaustive search of all six stats.
  const axes=goal==='survive'?[0,defIndex]:speed?[5]:[atkIndex];
- const extra=goal==='survive'&&m==='Foul Play'?1:goal==='survive'&&m==='Gyro Ball'?5:null;
- if(extra!==null&&!axes.includes(extra))axes.push(extra);
- // Bound expensive mechanics to the normal two-axis search; report scope.
- if(axes.length>2)axes.pop();
  let best={q:copy(target),r:baseline,margin:benchmarkMargin(goal,baseline,b),changed:0},checked=0,invalid=0;
  const diff=sp=>sp.reduce((n,v,i)=>n+Math.abs(v-initial[i]),0);
  for(let cost=0;cost<=32*axes.length;cost++){
@@ -264,12 +261,12 @@ function searchBenchmark(goal,a,d,m,b){
    if(margin>best.margin||margin===best.margin&&changed<best.changed)best=candidate;
    if(benchmarkPass(goal,r,b)&&(!pass||changed<pass.changed||changed===pass.changed&&margin>pass.margin))pass=candidate;
   }
-  if(pass)return {...pass,baseline,status:'found',checked,summary:'Minimum '+cost+' SP across '+axes.map(i=>fields6[i]).join(' + ')+' in this search. Other points redistributed as needed; nature and item unchanged.'};
+  if(pass)return {...pass,baseline,status:'found',checked,summary:'Minimum tested '+cost+' SP across '+axes.map(i=>fields6[i]).join(' + ')+' in this search. Other points redistributed as needed; nature and item unchanged.'};
  }
  return {...best,baseline,checked,status:best.margin>benchmarkMargin(goal,baseline,b)?'partial':'notfound',summary:'No guaranteed solution found in '+checked+' candidate spreads'+(invalid?' ('+invalid+' unavailable)':'')+'. Showing the best result found, not proof that every legal build fails.'};
 }
 function solutionPanel(root,sol,key){
- if(!sol)return;if(sol.error){root.append(el('p',sol.error,'notice'));return;}
+ if(!sol)return;if(sol.error){root.append(el('p','Calculation unavailable: '+sol.error,'notice'));return;}
  const originalBuild=lab[key];
  if(sol.status)root.append(el('h3',({already:'Already achieved',found:'Solution found',partial:'Partial improvement',notfound:'No solution found in this search'})[sol.status]||'Recommendation'));
  if(sol.r&&sol.baseline){
@@ -286,8 +283,9 @@ function solutionPanel(root,sol,key){
 }
 function itemSearch(){
  const q=lab.d,items=[...new Set([q.item,'',...recommendItems({...q,itemGoal:'survive',threatType:moveInfo(lab.move)?.type,threatClass:moveInfo(lab.move)?.category},[], '',lab.battle.format).map(r=>r.item)])].filter(n=>!n||availableItems(q.name).includes(n));
- let best=null;for(const n of items){const p=copy(q);if(!changeHeldItem(p,n)||p.name!==q.name)continue;const r=damage(lab.a,p,lab.move,lab.battle);if(r.ok&&(!best||r.max/r.hp<best.r.max/best.r.hp))best={q:p,r,summary:'Lowest raw worst-roll damage among '+items.length+' candidate items; does not model Focus Sash survival.'};}
- return best?{...best,baseline:damage(lab.a,lab.d,lab.move,lab.battle)}:{error:'No valid item comparison.'};
+ const baseline=damage(lab.a,lab.d,lab.move,lab.battle);if(!baseline.ok)return {error:baseline.error};
+ let best={q:copy(q),r:baseline,summary:'Current item is at least as good as the tested alternatives.'};for(const n of items){const p=copy(q);if(!changeHeldItem(p,n)||p.name!==q.name)continue;const r=damage(lab.a,p,lab.move,lab.battle);if(r.ok&&(!best||r.max/r.hp<best.r.max/best.r.hp))best={q:p,r,summary:'Lowest raw worst-roll damage among '+items.length+' candidate items; does not model Focus Sash survival.'};}
+ return {...best,baseline};
 }
 function optimize(root){
  
