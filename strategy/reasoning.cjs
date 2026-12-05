@@ -6,8 +6,8 @@ const VIDEO='https://www.youtube.com/watch?v=YGUr0kP3Wjc';
 const rules=Object.freeze({
  defense:{id:'K001-01',title:'Defense as offense',time:'00:14–01:18',checks:['Body Press damage at different Defense stages','Seed activation and consumption','Incoming special damage and Ghost immunity']},
  fakeout:{id:'K001-05',title:'Potential setup window',time:'01:11–01:18',checks:['Entry timing and target flinch eligibility','Opposing partner damage','Priority blocking and Protect']},
- tailwind:{id:'K001-08',title:'Speed support for HP-dependent offense',time:'04:52–05:37',checks:['Actual speed order and Trick Room','Damage at current HP','Immunity and spread damage']},
- priority:{id:'K001-17',title:'Priority protection for HP-dependent attacks',time:'10:43–11:15',checks:['Protection active on field','Grounding for Psychic Terrain','Opposing normal-priority attacks']},
+ tailwind:{id:'K001-09',title:'Speed support for HP-dependent offense',time:'04:52–05:37',checks:['Actual speed order and Trick Room','Damage at current HP','Immunity and spread damage']},
+ priority:{id:'K001-17',title:'Priority protection for HP-dependent attacks',time:'10:43–11:21',checks:['Protection active on field','Grounding for Psychic Terrain','Opposing normal-priority attacks']},
  mega:{id:'K001-06',title:'Mega allocation trade-off',time:'01:18–02:07',checks:['Only one Mega evolution per battle','Compare actual regular and Mega builds','Assess alternate four-Pokémon selections']}
 });
 function analyseStrategy(team,api,format='Doubles'){
