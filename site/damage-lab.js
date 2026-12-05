@@ -1,10 +1,10 @@
-/* MetaLab Damage Lab. Independent UI over @smogon/calc 0.12.0 (MIT), Champions gen 0.
+/* MetaLab Damage Calculator and Build Optimizer. Pinned Smogon Champions engine (MIT), gen 0.
    No guessed numerical damage when the engine or a required record is unavailable. */
 (() => {
 'use strict';
 const statIDs=['hp','atk','def','spa','spd','spe'];
 const fields6=['HP','Atk','Def','SpA','SpD','Spe'];
-const modes={quick:'Quick Calc',compare:'Compare',optimize:'Optimize',team:'Team Matchups'};
+const modes={quick:'Quick Calc',compare:'Compare',team:'Team Matchups'};
 const copy=p=>JSON.parse(JSON.stringify(p));
 const objectStats=arr=>Object.fromEntries(statIDs.map((k,i)=>[k,arr[i]]));
 const formNames=FORM_GROUPS.flat().map(f=>f.name);
@@ -152,15 +152,16 @@ function combatant(key,title){
  card.append(selectControl('Load from my team',[['','Choose a team member…'],...team],p.sourceSlot>=0?String(p.sourceSlot):'',v=>{if(v!=='')change(fromTeam(Number(v)));}));
  if(!p.name){card.append(el('p','Pick a Pokémon or load one from your team.','lab-placeholder'));return card;}
  const quick=el('div',undefined,'lab-build-summary');quick.dataset.combatant=key;quick.append(el('strong',(p.nature||'Neutral')+' · '+(p.item||'No item')),el('small',spreadSummary(parseSP(p.sp||'')||[0,0,0,0,0,0])||'0 Stat Points'));card.append(quick);
- const advanced=el('details',undefined,'lab-advanced');advanced.append(el('summary','Customize build'));const h=btn('Load historical choices',()=>change(loadHistory(p)));advanced.append(h,el('small','Historical choices + role template; not a verified complete M-D set.'));
+ const advanced=el('details',undefined,'lab-advanced');advanced.append(el('summary','Advanced build settings'));const h=btn('Load historical choices',()=>change(loadHistory(p)));advanced.append(h,el('small','Historical choices + role template; not a verified complete M-D set.'));
  const g=el('div',undefined,'lab-grid');
  const ability=exactForm(p.name)?.stone?megaAbilities(p.name):abilityOptions(p.name);
- g.append(selectControl('Ability',[['','Unspecified / none'],...ability.map(a=>[a,a])],exactForm(p.name)?.stone?ability[0]:p.ability,v=>{p.ability=v;updateOutput();}),selectControl('Item',[['','None'],...availableItems(p.name).map(n=>[n,n])],p.item,v=>{const oldName=p.name,oldItem=p.item;if(!changeHeldItem(p,v)){renderDamageLab();return;}sanitizeCalcMoves(p);if(p.name!==oldName||(oldItem==='Assault Vest')!==(p.item==='Assault Vest')){const refresh=lab.calculated;clearResults();lab.calculated=refresh&&calculationReady()&&(lab.mode==='quick'||lab.mode==='compare'||lab.mode==='team'&&lab.teamMode==='pair');renderDamageLab();}else updateOutput();}),selectControl('Nature',Object.keys(NATURES).map(n=>[n,natureLabel(n)]),natureName(p.nature)||'Hardy',v=>{p.nature=v;updateOutput();}),numberControl('Current HP %',p.hp||100,1,100,v=>{p.hp=v;updateOutput();}),selectControl('Status',[['','None'],['brn','Burn'],['par','Paralysis'],['psn','Poison'],['tox','Bad poison'],['slp','Sleep'],['frz','Freeze']],p.status,v=>{p.status=v;updateOutput();}),checkControl('Conditional ability active',p.abilityOn,v=>{p.abilityOn=v;updateOutput();}));
- advanced.append(g);
- const detail=el('details');detail.append(el('summary','Stat Points, stages and moves'));
- const points=parseSP(p.sp||'')||[0,0,0,0,0,0],spGrid=el('div',undefined,'lab-grid'),note=el('small',points.reduce((a,b)=>a+b,0)+' / 66 points');
+ g.append(selectControl('Ability',[['','Unspecified / none'],...ability.map(a=>[a,a])],exactForm(p.name)?.stone?ability[0]:p.ability,v=>{p.ability=v;updateOutput();}),selectControl('Item',[['','None'],...availableItems(p.name).map(n=>[n,n])],p.item,v=>{const oldName=p.name,oldItem=p.item;if(!changeHeldItem(p,v)){renderDamageLab();return;}sanitizeCalcMoves(p);if(p.name!==oldName||(oldItem==='Assault Vest')!==(p.item==='Assault Vest')){const refresh=lab.calculated;clearResults();lab.calculated=refresh&&calculationReady()&&(lab.mode==='quick'||lab.mode==='compare'||lab.mode==='team'&&lab.teamMode==='pair');renderDamageLab();}else updateOutput();}),selectControl('Nature',Object.keys(NATURES).map(n=>[n,natureLabel(n)]),natureName(p.nature)||'Hardy',v=>{p.nature=v;updateOutput();}));
+ const conditions=el('div',undefined,'lab-grid');conditions.append(numberControl('Current HP %',p.hp||100,1,100,v=>{p.hp=v;updateOutput();}),selectControl('Status',[['','None'],['brn','Burn'],['par','Paralysis'],['psn','Poison'],['tox','Bad poison'],['slp','Sleep'],['frz','Freeze']],p.status,v=>{p.status=v;updateOutput();}),checkControl('Conditional ability active',p.abilityOn,v=>{p.abilityOn=v;updateOutput();}));
+ card.append(g);advanced.append(conditions);
+ const detail=el('details');detail.append(el('summary','Stat stages and moves'));
+ const points=parseSP(p.sp||'')||[0,0,0,0,0,0],spGrid=el('div',undefined,'lab-grid lab-sp-grid'),note=el('small',points.reduce((a,b)=>a+b,0)+' / 66 points');
  fields6.forEach((s,i)=>spGrid.append(numberControl(s,points[i],0,32,v=>{const next=parseSP(p.sp||'')||points.slice();next[i]=v;p.sp=next.join(' / ');note.textContent=next.reduce((a,b)=>a+b,0)+' / 66 points'+(validSP(next)?'':' · Invalid');updateOutput();})));
- detail.append(spGrid,note,selectControl('Role template',[['','Choose preset…'],...ROLE_SPREADS.map(r=>[r.id,r.label])],'',v=>{if(v&&applyRoleSpread(p,v)){const refresh=lab.calculated;clearResults();lab.calculated=refresh&&calculationReady()&&(lab.mode==='quick'||lab.mode==='compare'||lab.mode==='team'&&lab.teamMode==='pair');renderDamageLab();}}));
+ card.append(spGrid,note);advanced.append(selectControl('Role template',[['','Choose preset…'],...ROLE_SPREADS.map(r=>[r.id,r.label])],'',v=>{if(v&&applyRoleSpread(p,v)){const refresh=lab.calculated;clearResults();lab.calculated=refresh&&calculationReady()&&(lab.mode==='quick'||lab.mode==='compare'||lab.mode==='team'&&lab.teamMode==='pair');renderDamageLab();}}));
  const boosts=el('div',undefined,'lab-grid');fields6.slice(1).forEach((s,i)=>boosts.append(numberControl(s+' stage',p.stages?.[i]||0,-6,6,v=>{p.stages??=[0,0,0,0,0];p.stages[i]=v;updateOutput();})));detail.append(boosts);
  for(const k of MOVE_FIELDS)detail.append(selectControl('Move '+k.slice(-1),[['','Empty'],...legalCalcMoves(p).filter(n=>!MOVE_FIELDS.some(other=>other!==k&&p[other]===n)).map(n=>[n,n])],p[k],v=>{if(chooseMove(p,k,v)){if(key==='a')lab.move='';if(key==='second')lab.move2='';clearResults();renderDamageLab();}}));
  advanced.append(detail);card.append(advanced);return card;
@@ -216,41 +217,81 @@ function comparison(root){
  }
  compactComparison(root,rows);
 }
+// Preserve existing investment unless the objective needs points from elsewhere.
+function redistribute(initial,axes,values,target){
+ const sp=initial.slice();axes.forEach((i,j)=>sp[i]=values[j]);
+ const base=baseStats(target.name)||[0,0,0,0,0,0],primary=base[1]>=base[3]?1:3,secondary=primary===1?3:1;
+ const order=[secondary,2,4,0,5,primary].filter(i=>!axes.includes(i));
+ let excess=Math.max(0,sp.reduce((a,b)=>a+b,0)-66);
+ for(const i of order){const take=Math.min(excess,sp[i]);sp[i]-=take;excess-=take;}
+ // If the original used all 66 points, keep the full budget when possible.
+ let spare=Math.max(0,initial.reduce((a,b)=>a+b,0)-sp.reduce((a,b)=>a+b,0));
+ for(const i of [...order].reverse()){const add=Math.min(spare,32-sp[i]);sp[i]+=add;spare-=add;}
+ return sp;
+}
+function benchmarkMargin(goal,r,b){
+ if(goal==='survive')return (r.hp-r.max)/r.hp;
+ if(goal==='ko')return (r.min-r.hp)/r.hp;
+ const first=b.trick?r.speedD-r.speedA:r.speedA-r.speedD;
+ return goal==='underspeed'?-first:first;
+}
+function benchmarkPass(goal,r,b){const v=benchmarkMargin(goal,r,b);return goal==='ko'?v>=0:v>0;}
 function searchBenchmark(goal,a,d,m,b){
- // Single benchmark, fixed nature/item/other stats. Full search of the designated point axes;
- // no claim of global optimality over every item, nature, or field condition.
- const target=goal==='survive'?d:a,initial=parseSP(target.sp||'');if(!validSP(initial))return {error:'Fix the target spread first.'};
+ const target=goal==='survive'?d:a,initial=parseSP(target.sp||'');
+ if(!validSP(initial))return {error:'Fix the target spread first.'};
  const info=moveInfo(m);if(!info)return {error:'Choose a move.'};
- const index=goal==='speed'?5:goal==='survive'?(info.category==='physical'||info.defenseStat==='defense'?2:4):(info.attackStat==='defense'?2:info.category==='physical'?1:3);
- const axes=goal==='survive'?[0,index]:[index],fixed=initial.reduce((sum,n,i)=>sum+(axes.includes(i)?0:n),0);
- for(let cost=0;cost<=Math.min(66-fixed,axes.length*32);cost++){
-  for(let x=Math.max(0,cost-(axes.length-1)*32);x<=Math.min(32,cost);x++){
-   const sp=initial.slice();sp[index]=x;if(goal==='survive')sp[0]=cost-x;
-   const q={...copy(target),sp:sp.join(' / ')},r=goal==='survive'?damage(a,q,m,b):damage(q,d,m,b);
-   if(!r.ok)return {error:r.error};
-   const win=goal==='survive'?r.max<r.hp:goal==='ko'?r.min>=r.hp:goal==='speed'?(b.trick?r.speedA<r.speedD:r.speedA>r.speedD):false;
-   if(win)return {q,r,cost,goal,summary:'Minimum '+cost+' SP across '+axes.map(i=>fields6[i]).join(' + ')+' with other SP, nature, item and battle settings fixed.'};
+ const baseline=damage(a,d,m,b);if(!baseline.ok)return {error:baseline.error};
+ if(benchmarkPass(goal,baseline,b))return {q:copy(target),r:baseline,baseline,status:'already',summary:'Your current build already achieves this goal.'};
+ const speed=['speed','underspeed'].includes(goal);
+ const defIndex=info.defenseStat==='defense'||info.category==='physical'?2:4;
+ const atkIndex=info.attackStat==='defense'||m==='Body Press'?2:info.category==='physical'?1:3;
+ // Unusual moves/abilities can depend on additional stats. This remains a
+ // bounded, objective-axis search, not an exhaustive search of all six stats.
+ const axes=goal==='survive'?[0,defIndex]:speed?[5]:[atkIndex];
+ let best={q:copy(target),r:baseline,margin:benchmarkMargin(goal,baseline,b),changed:0},checked=0,invalid=0;
+ const diff=sp=>sp.reduce((n,v,i)=>n+Math.abs(v-initial[i]),0);
+ for(let cost=0;cost<=32*axes.length;cost++){
+  let pass=null;
+  for(let x=Math.max(0,cost-32*(axes.length-1));x<=Math.min(32,cost);x++){
+   const values=axes.length===2?[x,cost-x]:[x];
+   const sp=redistribute(initial,axes,values,target);if(!validSP(sp))continue;
+   const q={...copy(target),sp:sp.join(' / ')},r=goal==='survive'?damage(a,q,m,b):damage(q,d,m,b);checked++;
+   if(!r.ok){invalid++;continue;}
+   const margin=benchmarkMargin(goal,r,b),changed=diff(sp),candidate={q,r,margin,changed,cost};
+   if(margin>best.margin||margin===best.margin&&changed<best.changed)best=candidate;
+   if(benchmarkPass(goal,r,b)&&(!pass||changed<pass.changed||changed===pass.changed&&margin>pass.margin))pass=candidate;
   }
+  if(pass)return {...pass,baseline,status:'found',checked,summary:'Minimum tested '+cost+' SP across '+axes.map(i=>fields6[i]).join(' + ')+' in this search. Other points redistributed as needed; nature and item unchanged.'};
  }
- return {error:'No spread found with the current fixed stats, nature, item and conditions.'};
+ return {...best,baseline,checked,status:best.margin>benchmarkMargin(goal,baseline,b)?'partial':'notfound',summary:'No guaranteed solution found in '+checked+' candidate spreads'+(invalid?' ('+invalid+' unavailable)':'')+'. Showing the best result found, not proof that every legal build fails.'};
 }
 function solutionPanel(root,sol,key){
- if(!sol)return;if(sol.error){root.append(el('p',sol.error,'notice'));return;}
+ if(!sol)return;if(sol.error){root.append(el('p','Calculation unavailable: '+sol.error,'notice'));return;}
+ const originalBuild=lab[key];
+ if(sol.status)root.append(el('h3',({already:'Already achieved',found:'Solution found',partial:'Partial improvement',notfound:'No solution found in this search'})[sol.status]||'Recommendation'));
+ if(sol.r&&sol.baseline){
+  const before=sol.baseline,after=sol.r,table=el('table',undefined,'lab-compare-table'),h=el('tr');for(const v of ['','Current','Recommended'])h.append(el('th',v));table.append(h);
+  const a=parseSP(originalBuild.sp||''),b=parseSP(sol.q.sp||'');
+  const rows=fields6.map((v,i)=>[v+' SP',a?.[i]??'—',b?.[i]??'—']);
+  rows.push(['Item',originalBuild.item||'None',sol.q.item||'None'],['Damage',before.min+'–'+before.max+' HP ('+pct(before.min,before.full)+'–'+pct(before.max,before.full)+')',after.min+'–'+after.max+' HP ('+pct(after.min,after.full)+'–'+pct(after.max,after.full)+')'],['Raw OHKO',odds(before.ko),odds(after.ko)],['Speed (A / D)',before.speedA+' / '+before.speedD,after.speedA+' / '+after.speedD]);
+  for(const row of rows){const tr=el('tr');row.forEach((v,i)=>tr.append(el(i?'td':'th',String(v))));table.append(tr);}root.append(scrollTable(table));
+ }
  root.append(el('div',sol.summary,'lab-speed'),el('p',spreadSummary(parseSP(sol.q.sp))+' · '+(sol.q.item||'No item')+' · '+(sol.q.nature||'Neutral')));
  if(sol.r)root.append(el('p',sol.r.summary+' · Speed '+sol.r.speedA+' / '+sol.r.speedD));
- root.append(btn('Use in calculator',()=>{lab[key]=copy(sol.q);clearResults();renderDamageLab();},'primary'));
+ root.append(btn('Test in damage calculator',()=>{lab[key]=copy(sol.q);switchTool('quick',true);},'primary'));
  const original=current().team[sol.q.sourceSlot];if(sol.q.sourceFormat===state.format&&original?.name===sol.q.sourceName&&original.name===sol.q.name)root.append(btn('Take me there · apply to team',()=>applyTeamChange(sol.q.sourceSlot,{sp:sol.q.sp,nature:sol.q.nature,item:sol.q.item},'Calculator benchmark'),'primary'));
 }
 function itemSearch(){
  const q=lab.d,items=[...new Set([q.item,'',...recommendItems({...q,itemGoal:'survive',threatType:moveInfo(lab.move)?.type,threatClass:moveInfo(lab.move)?.category},[], '',lab.battle.format).map(r=>r.item)])].filter(n=>!n||availableItems(q.name).includes(n));
- let best=null;for(const n of items){const p=copy(q);if(!changeHeldItem(p,n)||p.name!==q.name)continue;const r=damage(lab.a,p,lab.move,lab.battle);if(r.ok&&(!best||r.max/r.hp<best.r.max/best.r.hp))best={q:p,r,summary:'Lowest raw worst-roll damage among '+items.length+' candidate items; does not model Focus Sash survival.'};}
- return best||{error:'No valid item comparison.'};
+ const baseline=damage(lab.a,lab.d,lab.move,lab.battle);if(!baseline.ok)return {error:baseline.error};
+ let best={q:copy(q),r:baseline,summary:'Current item is at least as good as the tested alternatives.'};for(const n of items){const p=copy(q);if(!changeHeldItem(p,n)||p.name!==q.name)continue;const r=damage(lab.a,p,lab.move,lab.battle);if(r.ok&&(!best||r.max/r.hp<best.r.max/best.r.hp))best={q:p,r,summary:'Lowest raw worst-roll damage among '+items.length+' candidate items; does not model Focus Sash survival.'};}
+ return {...best,baseline};
 }
 function optimize(root){
  
- root.append(el('p','Searches legal Stat Points with fixed remaining stats, nature and item. Raw damage goals assume the hit connects, no Sash/Sturdy/Endure, no residual damage or healing. Complex battle effects may need additional verification.'));
+ root.append(el('p','Searches relevant Stat Points and redistributes other points if needed. Nature and item stay fixed except for the defensive item goal. Raw damage assumes the hit connects; no Sash/Sturdy/Endure, recovery or follow-up effects. Speed goals compare within the same move-priority bracket.'));
  if(lab.goal==='multi'){multiBenchmarks(root);return;}
- 
+ root.append(el('h3','Current matchup'));renderDamageRow(root,lab.a,lab.d,lab.move);
  solutionPanel(root,lab.solution,['survive','item'].includes(lab.goal)?'d':'a');
 }
 function snapshot(){return {a:copy(lab.a),d:copy(lab.d),move:lab.move,battle:copy(lab.battle),title:displayName(lab.a.name)+' '+lab.move+' → '+displayName(lab.d.name),goal:lab.goal};}
@@ -261,23 +302,23 @@ function savedPanel(root){
 }
 function evaluateBenchmark(s,q){
  const incoming=s.d?.name===q.name&&s.goal==='survive';
- const outgoing=s.a?.name===q.name&&['ko','speed'].includes(s.goal);
+ const outgoing=s.a?.name===q.name&&['ko','speed','underspeed'].includes(s.goal);
  if(!incoming&&!outgoing)return null;
  const r=incoming?damage(s.a,q,s.move,s.battle):damage(q,s.d,s.move,s.battle);
- return {r,pass:r.ok&&(incoming?r.max<r.hp:s.goal==='ko'?r.min>=r.hp:s.battle.trick?r.speedA<r.speedD:r.speedA>r.speedD)};
+ return {r,pass:r.ok&&(incoming?r.max<r.hp:benchmarkPass(s.goal,r,s.battle))};
 }
 function multiBenchmarks(root){
- const q=lab.d,matches=saved.filter(s=>s.move&&((s.d?.name===q.name&&s.goal==='survive')||(s.a?.name===q.name&&['ko','speed'].includes(s.goal))));
+ const q=lab.d,matches=saved.filter(s=>s.move&&((s.d?.name===q.name&&s.goal==='survive')||(s.a?.name===q.name&&['ko','speed','underspeed'].includes(s.goal))));
  root.append(el('p','Save survival, KO or Speed goals for the same Pokémon. The current defender is the Pokémon whose build is evaluated against all saved objectives.'));
  if(!matches.length){root.append(el('p','Save Optimize matchups for '+displayName(q.name)+' first.'));return;}
  for(const s of matches){const v=evaluateBenchmark(s,q);root.append(el('div',v.r.ok?(v.pass?'PASS · ':'FAIL · ')+v.r.summary:'Unavailable · '+v.r.error,'lab-saved'));}
  root.append(btn('Find a shared role-based spread',()=>{
-  const choices=[q,...ROLE_SPREADS.map(r=>({...q,role:r.role,sp:r.points.join(' / ')}))],natures=[...new Set([q.nature||'Hardy',...natureSuggestions(q,current().archetype||''),'Adamant','Jolly','Modest','Timid','Bold','Calm','Brave','Quiet','Relaxed','Sassy'])];
-  let best=null,checked=0;for(const base of choices)for(const nature of natures){const p={...base,nature};checked++;const values=matches.map(s=>evaluateBenchmark(s,p));if(values.every(v=>v?.pass)){best={q:p,summary:'All '+matches.length+' saved objectives pass within the searched role-template and nature candidates. Held item fixed.'};break;}if(best)break;}
-  lab.solution=best||{error:'No shared spread found in '+checked+' role-template/nature candidates. This is not an exhaustive search.'};renderResults();
+  const choices=[q,...ROLE_SPREADS.map(r=>({...q,role:r.role,sp:r.points.join(' / ')}))],natures=[q.nature||'Hardy'];
+  let best=null,checked=0;for(const base of choices)for(const nature of natures){const p={...base,nature};checked++;const values=matches.map(s=>evaluateBenchmark(s,p));if(values.every(v=>v?.pass)){best={q:p,summary:'All '+matches.length+' saved objectives pass within the searched role-template candidates. Nature and held item fixed.'};break;}if(best)break;}
+  lab.solution=best||{error:'No shared spread found in '+checked+' role-template candidates. This is not an exhaustive search.'};renderResults();
  },'primary'));
  solutionPanel(root,lab.solution,'d');
- root.append(el('small','Shared search tests role templates and natures, not all legal 66-point combinations or items.'));
+ root.append(el('small','Shared search tests role templates, not all legal Stat Point combinations; nature and item remain fixed.'));
 }
 function computeMatrix(){const members=current().team.filter(p=>p.name),opponents=groupRankings(chosen().rows,20);const grid=[];
   for(const p of members){const row={name:p.name,values:[]};for(const opp of opponents){const d=calcBuild(opp.name,'physicalwall');let best=null;for(const m of bestMoves(p)){const r=damage({...p,hp:100},d,m,lab.battle);if(r.ok&&(!best||r.min/r.full>best.min/best.full))best=r;}row.values.push(best?{label:pct(best.min,best.full)+'–'+pct(best.max,best.full),ko:best.min>=best.hp}:null);}grid.push(row);}lab.matrix={opponents,grid};}
@@ -299,7 +340,7 @@ function renderResults(){
  if(lab.mode==='quick'){
   const tabs=el('div',undefined,'lab-menu');
   for(const [k,label] of [['main','Selected attack'],['moves','Four moves'],['reverse','Incoming'],['speed','Speed']]){const b=btn(label,()=>{lab.resultTab=k;renderResults();});b.setAttribute('aria-pressed',String(lab.resultTab===k));tabs.append(b);}root.append(tabs);
-  if(lab.resultTab==='main')renderDamageRow(root,lab.a,lab.d,lab.move);
+  if(lab.resultTab==='main'){const r=renderDamageRow(root,lab.a,lab.d,lab.move);if(r.ok){compareSpeed(root,r);root.append(btn('Optimize defender to survive',()=>{lab.goal='survive';switchTool('optimize');}),btn('Optimize attacker to KO',()=>{lab.goal='ko';switchTool('optimize');}));}}
   if(lab.resultTab==='moves')compactComparison(root,bestMoves(lab.a).map(n=>[n,damage(lab.a,lab.d,n,lab.battle)]));
   if(lab.resultTab==='reverse')compactComparison(root,bestMoves(lab.d).map(n=>[n,damage(lab.d,lab.a,n,lab.battle,true)]));
   if(lab.resultTab==='speed'){const r=damage(lab.a,lab.d,lab.move,lab.battle);if(r.ok)compareSpeed(root,r);else root.append(el('p',r.error));}
@@ -308,20 +349,23 @@ function renderResults(){
  if(lab.mode==='optimize')optimize(root);
  if(lab.mode==='team')teamMatrix(root);
 }
-function renderDamageLab(reset=false){
+function switchTool(mode,calculate=false){
+ lab.mode=mode;clearResults();showView(mode==='optimize'?'optimizer':'damage',true);if(calculate)calculateNow();
+}
+function renderDamageLab(reset=false,tool='damage'){
  const root=$('damageLab');if(!root)return;
- if(reset||!lab||lab.battle.format!==state.format)lab=fresh();
+ if(reset||!lab||lab.battle.format!==state.format){lab=fresh();if(tool==='optimizer')lab.mode='optimize';}
  for(const p of [lab.a,lab.d,lab.second])sanitizeCalcMoves(p);
  root.replaceChildren();
- const toolbar=el('div',undefined,'lab-welcome');const title=el('div');title.append(el('strong','Choose a matchup'),el('small','Calculate once, then compare item, nature and other changes live. Optimizers and team matrices require a new calculation.'));toolbar.append(title,btn('Reset calculator',()=>renderDamageLab(true),'lab-reset'));root.append(toolbar);
+ const optimizing=lab.mode==='optimize';const toolbar=el('div',undefined,'lab-welcome');const title=el('div');title.append(el('strong',optimizing?'Choose your goal':'Choose a matchup'),el('small',optimizing?'Find the changes needed for a battle objective.':'Calculate once, then compare item, nature and other changes live.'));toolbar.append(title,btn('Reset',()=>renderDamageLab(true,optimizing?'optimizer':'damage'),'lab-reset'));root.append(toolbar);
  try{engine();}catch(e){root.append(el('p',e.message,'notice'));return;}
- const menu=el('div',undefined,'lab-menu');for(const [k,v] of Object.entries(modes)){const b=btn(v,()=>{lab.mode=k;clearResults();renderDamageLab();});b.setAttribute('aria-pressed',String(lab.mode===k));menu.append(b);}root.append(menu);
+ const menu=el('div',undefined,'lab-menu');for(const [k,v] of Object.entries(modes)){const b=btn(v,()=>{lab.mode=k;clearResults();renderDamageLab();});b.setAttribute('aria-pressed',String(lab.mode===k));menu.append(b);}if(!optimizing)root.append(menu);
  if(lab.mode==='compare')root.append(selectControl('Compare',[['moves','Four moves / reverse'],['items','Held items'],['natures','Natures'],['mega','Regular vs Mega'],['speed','Speed']],lab.comparison,v=>{lab.comparison=v;updateOutput();}));
- if(lab.mode==='optimize')root.append(selectControl('Goal',[['survive','Survive the incoming move'],['ko','Guarantee raw damage KO'],['speed','Outspeed / underspeed'],['item','Reduce incoming damage with an item'],['multi','Check several saved benchmarks']],lab.goal,v=>{lab.goal=v;updateOutput();}));
+ if(lab.mode==='optimize')root.append(selectControl('Goal',[['survive','Survive the incoming move'],['ko','Guarantee raw damage KO'],['speed','Move first (Speed)'],['underspeed','Move last (Speed)'],['item','Reduce incoming damage with an item'],['multi','Check several saved benchmarks']],lab.goal,v=>{lab.goal=v;clearResults();renderDamageLab();}));
  if(lab.mode==='team')root.append(selectControl('Team tool',[['matrix','My team vs Top 20'],['pair','Two attackers vs one target']],lab.teamMode,v=>{lab.teamMode=v;clearResults();renderDamageLab();}));
  const matrixOnly=lab.mode==='team'&&lab.teamMode==='matrix';
  if(!matrixOnly){
-  const pair=el('div',undefined,'lab-pair');pair.append(combatant('a','1 · Attacker'),combatant('d','2 · Defender'));if(lab.mode==='team')pair.append(combatant('second','Second attacker'));root.append(pair);
+  const pair=el('div',undefined,'lab-pair');if(optimizing&&['survive','item','multi'].includes(lab.goal))pair.append(combatant('d','1 · Your Pokémon (defender)'),combatant('a','2 · Opponent (attacker)'));else pair.append(combatant('a',optimizing?'1 · Your Pokémon (attacker)':'1 · Attacker'),combatant('d',optimizing?'2 · Opponent (defender)':'2 · Defender'));if(lab.mode==='team')pair.append(combatant('second','Second attacker'));root.append(pair);
   const attack=el('section',undefined,'lab-attack-select');attack.append(el('h3','3 · Choose attack'),moveControl(lab.a,'move','Attack to calculate'));if(lab.mode==='team')attack.append(moveControl(lab.second,'move2','Second attacker move'));root.append(attack);
  }else root.append(el('p','Use your saved team builds to compare damage against the ranked Pokémon.'));
  const field=el('details',undefined,'lab-field-panel');field.append(el('summary','Optional · Battle conditions'));
@@ -330,7 +374,7 @@ function renderDamageLab(reset=false){
  for(const [k,label] of [['reflect','Defender Reflect'],['screen','Defender Light Screen'],['veil','Defender Aurora Veil'],['friend','Defender Friend Guard'],['help','Attacker Helping Hand'],['crit','Critical hit'],['gravity','Gravity'],['tailA','Attacker Tailwind'],['tailB','Defender Tailwind'],['trick','Trick Room (Speed only)'],['singleTarget','Only one spread target']])g.append(checkControl(label,b[k],v=>{b[k]=v;updateOutput();}));
  field.append(g,el('small','Intimidate and other automatic entry abilities are handled by the engine; avoid entering the same stat drop twice.'));root.append(field);
  const go=btn(lab.mode==='optimize'?'🎯 Find benchmark':matrixOnly?'⚡ Calculate team matchups':'⚡ Calculate damage',calculateNow,'primary lab-calculate');go.id='lab-calculate';go.disabled=!calculationReady();root.append(go);
- const res=el('section');res.id='lab-results';res.hidden=true;root.append(res);const library=el('section',undefined,'lab-library');library.id='lab-library';savedPanel(library);root.append(library);renderResults();
+ const res=el('section');res.id='lab-results';res.hidden=true;root.append(res);const library=el('section',undefined,'lab-library');library.id='lab-library';savedPanel(library);if(optimizing)root.append(library);renderResults();
 }
 function applyTeamChange(i,patch,reason){
  const p=current().team[i];if(!p?.name)return;
