@@ -79,7 +79,7 @@ function normalizeMember(raw,c){
   item,submittedItem,ability,nature,moves,statPoints,spreadStatus:statPoints?'published':'unknown',
   issues,completeSet:!!(start&&item!==null&&ability&&nature&&moves.length===4&&!issues.length)};
 }
-function eventMetadata(details,now=Date.now()){
+function eventMetadata(details,now=Date.now(),verifiedFormats=new Set()){
  if(!details||!text(details.id)||!text(details.name)||!validDate(details.date))throw Error('Missing tournament identity');
  const date=Date.parse(details.date);if(date<START||date>=END||date>now)throw Error('Outside M-D window');
  if(details.isPublic!==true)throw Error('Event not explicitly public');
@@ -87,7 +87,7 @@ function eventMetadata(details,now=Date.now()){
  if(/off.?meta|monotype|draft|banlist|no restrictions|random|cheese/i.test(details.name)||details.bannedCards?.length||details.specialRules?.length)throw Error('Custom rules require manual review');
  const explicit=/(?:reg(?:ulation)?(?:\s+set)?\s*)?m[-\s]?d\b/i.test(details.name);
  const declared=key(details.format);
- const matchedFormat=['md','regmd','championsregmd','regulationsetmd'].includes(declared);
+ const matchedFormat=['md','regmd','championsregmd','regulationsetmd'].includes(declared)||verifiedFormats.has(String(details.game)+':'+String(details.format));
  const approved=details.id===KICKOFF&&key(details.name)==='rvgcregulationmdkickoffcup';
  if(!approved&&!matchedFormat)throw Error('Unconfirmed M-D format; require verified event override');
  if(!approved&&/\bm[-\s]?[abc]\b/i.test(details.name))throw Error('Conflicting regulation in event title');
@@ -119,7 +119,7 @@ function normalizeStandings(event,rows,c){
     members,issues,usable:members.length===6&&!issues.length&&members.every(m=>m.completeSet)});
  }
  const top=players.filter(p=>p.placing!==null&&p.placing<=20).sort((a,b)=>a.placing-b.placing||a.entrant.localeCompare(b.entrant));
- const finalRefs=event.final?top.filter(p=>p.usable&&p.drop===null).map(p=>p.entrant):[];
+ const finalRefs=event.final?top.filter(p=>p.usable).map(p=>p.entrant):[];
  const count=players.filter(p=>p.members.length===6).length;
  return {...event,players,coverage:{standings:players.length,publishedSix:count,validatedSets:players.filter(p=>p.usable).length,
   missingSix:players.length-count,reportedPlayers:event.reportedPlayers},top20:top.map(p=>p.entrant),referenceEntrants:finalRefs,
