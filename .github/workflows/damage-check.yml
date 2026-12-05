@@ -6,6 +6,7 @@ on:
       - 'tests/team-intelligence.test.cjs'
       - 'tests/damage-lab.test.cjs'
       - 'site/damage-lab.js'
+      - 'site/mechanics.js'
       - 'site/index.html'
       - 'build_damage_engine.sh'
       - '.github/workflows/damage-check.yml'
@@ -14,7 +15,7 @@ permissions:
 jobs:
   smoke-test:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
