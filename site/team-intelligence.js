@@ -104,7 +104,28 @@ function analyse(team,api,format='Doubles',declared=''){
  const missing=members.flatMap(m=>m.incomplete.map(reason=>({slot:m.i,reason})));
  return {members,capabilities,archetypes,links,missing,declared,format};
 }
-const api={analyse,roleLabels};
+/* Offensive coverage uses actual selected attacks, never all learnable moves.
+ * The chart is a type-only baseline, not a damage estimate. Skip moves with
+ * special/variable typing or fixed damage rather than inventing effectiveness.
+ */
+const nonstandardCoverage=list('Freeze-Dry|Flying Press|Weather Ball|Terrain Pulse|Revelation Dance|Judgment|Multi-Attack|Techno Blast|Aura Wheel|Raging Bull|Ivy Cudgel|Tera Blast|Hidden Power|Natural Gift|Nature Power|Struggle|Night Shade|Seismic Toss|Dragon Rage|Sonic Boom|Super Fang|Ruination|Endeavor|Final Gambit|Psywave|Counter|Mirror Coat|Metal Burst|Comeuppance|Fissure|Guillotine|Horn Drill|Sheer Cold|Bide|Pain Split|Transform|Metronome|Copycat|Mirror Move|Assist|Sleep Talk|Me First');
+function selectedCoverage(analysis,defenderTypes,multiplier){
+ if(!defenderTypes?.length)return {hits:[],neutral:[],skipped:[],known:false};
+ const hits=[],neutral=[],skipped=[];
+ for(const m of analysis.members){
+  for(const move of m.moves){
+   if(move.category==='status')continue;
+   if(nonstandardCoverage.has(key(move.name))||!(move.power>0)||!move.type){skipped.push({slot:m.i,move:move.name});continue;}
+   const mult=multiplier(move.type,defenderTypes);
+   if(!Number.isFinite(mult))continue;
+   const hit={slot:m.i,move:move.name,type:move.type,mult,stab:!!m.f?.types?.includes(move.type)};
+   if(mult>1)hits.push(hit);else if(mult===1)neutral.push(hit);
+  }
+ }
+ hits.sort((a,b)=>b.mult-a.mult||Number(b.stab)-Number(a.stab)||a.slot-b.slot);
+ return {hits,neutral,skipped,known:true};
+}
+const api={analyse,roleLabels,selectedCoverage};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 if(root)root.MetaLabIntelligence=api;
 })(typeof window!=='undefined'?window:null);
