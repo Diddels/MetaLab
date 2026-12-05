@@ -51,7 +51,7 @@ function makePokemon(p){
 }
 function makeField(b,reverse=false){
  const aSide={isHelpingHand:!!b.help,isTailwind:!!b.tailA},dSide={isReflect:!!b.reflect,isLightScreen:!!b.screen,isAuroraVeil:!!b.veil,isFriendGuard:!!b.friend,isTailwind:!!b.tailB};
- return new getCalc().Field({gameType:b.format,weather:b.weather||undefined,terrain:b.terrain||undefined,isGravity:!!b.gravity,attackerSide:reverse?dSide:aSide,defenderSide:reverse?aSide:dSide});
+ const c=getCalc();return new c.Field({gameType:b.format,weather:b.weather||undefined,terrain:b.terrain||undefined,isGravity:!!b.gravity,attackerSide:reverse?dSide:aSide,defenderSide:reverse?aSide:dSide});
 }
 function rollsOf(d){
  if(typeof d==='number')return [d];
