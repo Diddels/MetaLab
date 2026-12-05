@@ -61,7 +61,7 @@ function damage(a,d,move,b,reverse=false){
  try{
   const c=window.calc,g=engine(),m=moveInfo(move);
   if(!m||m.category==='status')throw Error('Select a damaging move.');
-  if(!learnableMoves(a.name).includes(m.name))throw Error('Move not in starting form learnset.');
+  if(!legalCalcMoves(a,true).includes(m.name))throw Error('Move not available to the selected starting form.');
   if(!g.moves.get(id(m.name)))throw Error('Move not supported by this engine.');
   const at=makePokemon(a),df=makePokemon(d);
   const inputs={attacker:{name:displayName(a.name),item:at.item||'None',nature:at.nature,stats:{...at.rawStats},ability:at.ability},defender:{name:displayName(d.name),item:df.item||'None',nature:df.nature,stats:{...df.rawStats},ability:df.ability},format:b.format,spread:!!m.spread&&!b.singleTarget&&b.format==='Doubles'};
@@ -81,6 +81,16 @@ function damage(a,d,move,b,reverse=false){
 }
 const pct=(x,h)=>h?((x/h)*100).toFixed(1)+'%':'—';
 const odds=n=>n==null?'Not available':(100*n).toFixed(1)+'%';
+// The same starting-form learnset is used by all calculator selectors.
+function legalCalcMoves(p,damaging=false){
+ if(!p?.name)return [];
+ return learnableMoves(p.name).filter(n=>{const m=moveInfo(n);return !!m&&(!damaging||m.category!=='status')&&!(p.item==='Assault Vest'&&m.category==='status');});
+}
+function sanitizeCalcMoves(p){
+ const legal=new Set(legalCalcMoves(p)),used=new Set();
+ for(const k of MOVE_FIELDS){const m=moveInfo(p[k]);if(!m||!legal.has(m.name)||used.has(m.name))p[k]='';else {p[k]=m.name;used.add(m.name);}}
+ return p;
+}
 function calcBuild(name,role=''){
  const f=exactForm(name);const p={...blank(),name:f?.name||name,hp:100,status:'',stages:[0,0,0,0,0],abilityOn:false,sourceSlot:-1,role};
  const bs=baseStats(p.name);
@@ -89,21 +99,21 @@ function calcBuild(name,role=''){
  p.nature=natureSuggestions(p)[0]||'Hardy';p.ability=defaultAbility(p.name);
  if(!p.ability)p.ability=abilityOptions(p.name)[0]||'';
  if(f?.stone)p.item=f.stone;
- const options=learnableMoves(p.name).filter(n=>moveInfo(n)?.category!=='status');
+ const options=legalCalcMoves(p,true);
  const historical=historicalMoves(p.name,state.format).map(x=>x[0]).filter(n=>options.includes(n));
  const rec=roleMoves(p,state.format,'').map(x=>x.name).filter(n=>options.includes(n));
  [...new Set([...historical,...rec,...options])].slice(0,4).forEach((n,i)=>p[MOVE_FIELDS[i]]=n);
  return p;
 }
 function fromTeam(i){
- const p=current().team[i];return {...copy(p),hp:100,status:'',stages:[0,0,0,0,0],abilityOn:false,sourceSlot:i,sourceName:p.name,sourceFormat:state.format};
+ const p=current().team[i];return sanitizeCalcMoves({...copy(p),hp:100,status:'',stages:[0,0,0,0,0],abilityOn:false,sourceSlot:i,sourceName:p.name,sourceFormat:state.format});
 }
 function loadHistory(p){
  const q=calcBuild(p.name,p.role),items=historicalItems(p.name,'Doubles'),moves=historicalMoves(p.name,'Doubles');
  if(!exactForm(p.name)?.stone){const r=items.find(([n])=>!ALL_MEGA_STONES.includes(n));if(r)q.item=r[0];}
  const selected=moves.filter(([n])=>q.item!=='Assault Vest'||moveInfo(n)?.category!=='status').slice(0,4);
  if(selected.length){MOVE_FIELDS.forEach(k=>q[k]='');selected.forEach(([n],i)=>q[MOVE_FIELDS[i]]=n);}
- q.sourceSlot=-1;return q;
+ q.sourceSlot=-1;return sanitizeCalcMoves(q);
 }
 function emptyCombatant(){return {...blank(),name:'',hp:100,status:'',stages:[0,0,0,0,0],abilityOn:false,sourceSlot:-1};}
 function fresh(){
@@ -145,24 +155,29 @@ function combatant(key,title){
  const advanced=el('details',undefined,'lab-advanced');advanced.append(el('summary','Customize build'));const h=btn('Load historical choices',()=>change(loadHistory(p)));advanced.append(h,el('small','Historical choices + role template; not a verified complete M-D set.'));
  const g=el('div',undefined,'lab-grid');
  const ability=exactForm(p.name)?.stone?megaAbilities(p.name):abilityOptions(p.name);
- g.append(selectControl('Ability',[['','Unspecified / none'],...ability.map(a=>[a,a])],exactForm(p.name)?.stone?ability[0]:p.ability,v=>{p.ability=v;updateOutput();}),selectControl('Item',[['','None'],...availableItems(p.name).map(n=>[n,n])],p.item,v=>{const oldName=p.name;if(!changeHeldItem(p,v)){renderDamageLab();return;}if(p.name!==oldName){const refresh=lab.calculated;clearResults();lab.calculated=refresh&&calculationReady()&&(lab.mode==='quick'||lab.mode==='compare'||lab.mode==='team'&&lab.teamMode==='pair');renderDamageLab();}else updateOutput();}),selectControl('Nature',Object.keys(NATURES).map(n=>[n,natureLabel(n)]),natureName(p.nature)||'Hardy',v=>{p.nature=v;updateOutput();}),numberControl('Current HP %',p.hp||100,1,100,v=>{p.hp=v;updateOutput();}),selectControl('Status',[['','None'],['brn','Burn'],['par','Paralysis'],['psn','Poison'],['tox','Bad poison'],['slp','Sleep'],['frz','Freeze']],p.status,v=>{p.status=v;updateOutput();}),checkControl('Conditional ability active',p.abilityOn,v=>{p.abilityOn=v;updateOutput();}));
+ g.append(selectControl('Ability',[['','Unspecified / none'],...ability.map(a=>[a,a])],exactForm(p.name)?.stone?ability[0]:p.ability,v=>{p.ability=v;updateOutput();}),selectControl('Item',[['','None'],...availableItems(p.name).map(n=>[n,n])],p.item,v=>{const oldName=p.name;if(!changeHeldItem(p,v)){renderDamageLab();return;}sanitizeCalcMoves(p);if(p.name!==oldName){const refresh=lab.calculated;clearResults();lab.calculated=refresh&&calculationReady()&&(lab.mode==='quick'||lab.mode==='compare'||lab.mode==='team'&&lab.teamMode==='pair');renderDamageLab();}else updateOutput();}),selectControl('Nature',Object.keys(NATURES).map(n=>[n,natureLabel(n)]),natureName(p.nature)||'Hardy',v=>{p.nature=v;updateOutput();}),numberControl('Current HP %',p.hp||100,1,100,v=>{p.hp=v;updateOutput();}),selectControl('Status',[['','None'],['brn','Burn'],['par','Paralysis'],['psn','Poison'],['tox','Bad poison'],['slp','Sleep'],['frz','Freeze']],p.status,v=>{p.status=v;updateOutput();}),checkControl('Conditional ability active',p.abilityOn,v=>{p.abilityOn=v;updateOutput();}));
  advanced.append(g);
  const detail=el('details');detail.append(el('summary','Stat Points, stages and moves'));
  const points=parseSP(p.sp||'')||[0,0,0,0,0,0],spGrid=el('div',undefined,'lab-grid'),note=el('small',points.reduce((a,b)=>a+b,0)+' / 66 points');
  fields6.forEach((s,i)=>spGrid.append(numberControl(s,points[i],0,32,v=>{const next=parseSP(p.sp||'')||points.slice();next[i]=v;p.sp=next.join(' / ');note.textContent=next.reduce((a,b)=>a+b,0)+' / 66 points'+(validSP(next)?'':' · Invalid');updateOutput();})));
  detail.append(spGrid,note,selectControl('Role template',[['','Choose preset…'],...ROLE_SPREADS.map(r=>[r.id,r.label])],'',v=>{if(v&&applyRoleSpread(p,v)){const refresh=lab.calculated;clearResults();lab.calculated=refresh&&calculationReady()&&(lab.mode==='quick'||lab.mode==='compare'||lab.mode==='team'&&lab.teamMode==='pair');renderDamageLab();}}));
  const boosts=el('div',undefined,'lab-grid');fields6.slice(1).forEach((s,i)=>boosts.append(numberControl(s+' stage',p.stages?.[i]||0,-6,6,v=>{p.stages??=[0,0,0,0,0];p.stages[i]=v;updateOutput();})));detail.append(boosts);
- for(const k of MOVE_FIELDS)detail.append(selectControl('Move '+k.slice(-1),[['','Empty'],...learnableMoves(p.name).map(n=>[n,n])],p[k],v=>{if(chooseMove(p,k,v)){if(key==='a')lab.move='';if(key==='second')lab.move2='';clearResults();renderDamageLab();}}));
+ for(const k of MOVE_FIELDS)detail.append(selectControl('Move '+k.slice(-1),[['','Empty'],...legalCalcMoves(p).filter(n=>!MOVE_FIELDS.some(other=>other!==k&&p[other]===n)).map(n=>[n,n])],p[k],v=>{if(chooseMove(p,k,v)){if(key==='a')lab.move='';if(key==='second')lab.move2='';clearResults();renderDamageLab();}}));
  advanced.append(detail);card.append(advanced);return card;
 }
 function chosenMove(p,key){
- const options=[...new Set(MOVE_FIELDS.map(k=>p[k]).filter(n=>moveInfo(n)?.category!=='status'&&learnableMoves(p.name).includes(n)))];
- const legal=learnableMoves(p.name).filter(n=>moveInfo(n)?.category!=='status');if(lab[key]&&!legal.includes(lab[key]))lab[key]='';
+ const legal=legalCalcMoves(p,true);if(lab[key]&&!legal.includes(lab[key]))lab[key]='';
  return lab[key];
 }
 function moveControl(p,key,label){
  chosenMove(p,key);
- return selectControl(label,[['','Choose damaging move…'],...learnableMoves(p.name).filter(n=>moveInfo(n)?.category!=='status').map(n=>[n,n])],lab[key],v=>{lab[key]=v;updateOutput();});
+ const legal=legalCalcMoves(p,true),selected=bestMoves(p),box=el('label',label,'lab-field'),s=el('select');
+ const add=(parent,n,t)=>{const o=el('option',t);o.value=n;parent.append(o);};
+ add(s,'','Choose damaging move…');
+ if(selected.length){const g=el('optgroup');g.label='Selected moveset';for(const n of selected)add(g,n,n);s.append(g);}
+ const rest=legal.filter(n=>!selected.includes(n));
+ if(rest.length){const g=el('optgroup');g.label='Other learnable attacks';for(const n of rest)add(g,n,n);s.append(g);}
+ s.value=lab[key]||'';s.onchange=()=>{lab[key]=s.value;updateOutput();};box.append(s,el('small',p.name?'Only attacks learnable by '+displayName(preMegaName(p.name))+' are shown.':'Select a Pokémon first.'));return box;
 }
 function renderDamageRow(root,a,d,m,reverse=false,b=lab.battle){
  const r=damage(a,d,m,b,reverse),card=el('div',undefined,'lab-result');
@@ -177,7 +192,7 @@ function renderDamageRow(root,a,d,m,reverse=false,b=lab.battle){
  card.append(btn('Copy result',async()=>{try{await navigator.clipboard.writeText(r.summary+' · raw OHKO '+odds(r.ko));}catch{window.prompt('Copy calculation',r.summary);}}));
  root.append(card);return r;
 }
-function bestMoves(p){return [...new Set(MOVE_FIELDS.map(k=>p[k]).filter(n=>moveInfo(n)?.category!=='status'&&learnableMoves(p.name).includes(n)))];}
+function bestMoves(p){const legal=new Set(legalCalcMoves(p,true));return [...new Set(MOVE_FIELDS.map(k=>p[k]).filter(n=>legal.has(n)))];}
 function compareSpeed(root,r){
  if(!r?.ok)return;
  const a=r.speedA,d=r.speedD;
@@ -295,6 +310,7 @@ function renderResults(){
 function renderDamageLab(reset=false){
  const root=$('damageLab');if(!root)return;
  if(reset||!lab||lab.battle.format!==state.format)lab=fresh();
+ for(const p of [lab.a,lab.d,lab.second])sanitizeCalcMoves(p);
  root.replaceChildren();
  const toolbar=el('div',undefined,'lab-welcome');const title=el('div');title.append(el('strong','Choose a matchup'),el('small','Calculate once, then compare item, nature and other changes live. Optimizers and team matrices require a new calculation.'));toolbar.append(title,btn('Reset calculator',()=>renderDamageLab(true),'lab-reset'));root.append(toolbar);
  try{engine();}catch(e){root.append(el('p',e.message,'notice'));return;}
