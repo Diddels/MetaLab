@@ -1,0 +1,49 @@
+# MetaLab Intelligence — Codex handoff
+
+## Mission
+
+Build our own cooperating Team AI and Battle AI for Pokémon Champions VGC Regulation M-D. Wisp is not a dependency, product, or training target. The two agents may share verified mechanics, knowledge and results; they remain independently testable. The metagame is an opponent benchmark, not a restriction on discoveries. The existing website remains stable; this branch is research only. Read docs/PRODUCT_QA_ROADMAP.md first. Do not merge to main, deploy, alter site/ or change existing website workflows for this milestone.
+
+## Status at handoff (5 December 2026)
+
+- Research collection reported in ChatGPT: 23 educational transcripts, 4 professional match benchmark candidates, 25 M-D VGC replay games and 1 M-D singles replay. Not all transcripts were archived as separate files. The attached/private research bundle is optional local input, not committed to this public repository.
+- v0.1 independent Python prototype: 27 provisional knowledge entries, toy one-unit training environment, first-visit Monte Carlo learner, frozen checkpoints, unit tests. 60,000 toy training episodes were reported. No real Pokémon learning proven.
+- Replay dataset v0.2: 25 VGC games and 1 singles game, open sheets and chronological public/observable events; hidden stats, selected-but-unexecuted actions and player intentions unknown. Some games ended by concession or timeout. Private replays must not be published.
+- Battle Critic v0.1: rule-based screening of 454 executed VGC moves; 14 candidate flags, not proven mistakes.
+- Counterfactual screen: generated possible alternative actions and evaluated conditional fixed-event Protect cases. It did not simulate complete real battles. Legal action assumptions require validation.
+- Restricted doubles proxy: reported 5,750 simulated games and a 73.8% combined held-out proxy score for a manually seeded Mega Delphox/Garchomp/Primarina/Rillaboom/Farigiraf/Heatran build. Neither this model nor the result is validated Champions performance; do not train on it as ground truth. The policy was fixed and variants predefined; this is optimization, not autonomous discovery. Stop expanding the proxy.
+- Nothing here establishes a competitive 60% win rate or a complete battle engine. The prior execution environment could not install the full simulator. Reproduce earlier experiments only if useful for infrastructure tests.
+
+## First task: a real, reproducible simulation substrate
+
+1. Inspect upstream Pokémon Showdown simulator and verify the actual format IDs (candidate: gen9championsvgc2026regmd and gen9championsvgc2026regmdbo3), current support for Champions stat points, species, items, Mega Evolution and doubles rules. Inspect source and pin an exact upstream revision or package version; respect licenses. If no compatible build is available, document the missing features, fail closed, and do not silently substitute Scarlet/Violet mechanics. This uses a mechanics dependency, not an external battle AI.
+2. Keep implementation under intelligence/ with its own tests and documented commands. Build an adapter for validateTeam, createBattle, observe(side), legalActions(side), step(jointActions), terminalResult, serialize/restore and seed management. Interface names may vary, but document contract. Test per-side observation against hidden-information leaks. Separate open-sheet information from unknown opponent stats and selected actions. Handle forced switch requests and battle completion. Simulator—not policy—resolves mechanics.
+3. Create deterministic smoke and reference fixtures: bring-six/select-four, Mega timing/weather, damage and immunity, Protect, spread moves, speed/order/Tailwind/Trick Room, terrain, abilities/items (Focus Sash, White Herb, Unburden), forced switches, simultaneous KOs. Verify Champions-specific interactions against independent evidence where possible. Clearly distinguish upstream agreement, regression-only, and independent validation. Unknown mechanics remain unsupported.
+4. Implement baseline random-legal and simple heuristic policies, independent from the simulator. Both players choose from their own observation, not future replay events. Run a small seeded batch of actual complete doubles battles, confirm deterministic reproduction and state isolation; report games completed, failed, draws, error reasons, exact engine revision, seeds and results. Do not present proxy results as engine results.
+5. Add a research-only CI workflow or documented command, with bounded runtime, fail-on-test-error and output artifacts that exclude private data. Do not modify website release pipelines. Include regression tests and an honest status report. First milestone is reached only when the format is supported and actual complete battles execute.
+
+## Next stages (only after P0 gates)
+
+### Replay import / Battle Critic
+- Local data import schema, retain event order, source ID, format, BO3 series/game index, open sheets and provenance. Deduplicate IDs. Keep singles separate, treat concessions/timeouts separately, use whole series/team splits to avoid leakage. Never claim replay reveals RNG seed, hidden stat allocation, intent, or moves prevented from executing.
+- Counterfactual branches: sample plausible hidden states consistent with what was known at decision time; retain own available team/known stats, sample opponent response policies, vary moves/targets/switches/Mega timing, compare paired baseline and alternatives with common random seeds where valid. Both players adapt after a changed action. Report uncertainty, unsupported cases and alternative coverage. If a legal state cannot be reconstructed, label the case unsupported; do not invent a result.
+- First target: 100 complete counterfactual games per eligible VGC replay (25 × 100 = up to 2,500). Track actual completed, skipped, errored and terminated counts. Do not treat 100 arbitrary variations as 100 independent estimates of a single policy. Good decisions can lose; distinguish RNG, reasonable reads, mechanical mistakes, and strategic errors. Never train directly on unvalidated flags.
+- Seed tactical benchmarks from transcript #23: stop Trick Room via Taunt + Protect under stated assumptions; double Protect on final Trick Room turn where no bypass or profitable setup/switch; remove the remaining Trick Room setter before pursuing a tempting KO. Verify assumptions before using as fixtures.
+
+### Team AI
+- Generate legal variants autonomously: species/forms, moves, items, abilities, natures, stat point allocations, archetypes. Preserve player restrictions and legality. Use both usage-weighted benchmarks and diverse/unconventional opponents. Maintain a diverse candidate archive; meta does not constrain search. Validate exact Champions point rules; no old EV system substitutions.
+- Begin with the historical six-slot candidate as one baseline, not a prescribed winning team. Freeze an opponent roster, reference policies and seed registry; report results per matchup. Use evolutionary search with explicit budgets and selection criteria. Proposed exploration: 40% established, 40% niche, 20% new concepts; tune based on evidence, not fixed requirements.
+- Objective: >=60% wins against a defined held-out opponent population, with at least 1,000 completed held-out games per final evaluation, wins/losses/draws separately and confidence intervals. Prefer lower confidence bound >=60% as stronger evidence; if target is not reached, report actual result, not a fabricated success. Real ladder performance is separate.
+
+### Battle AI / cooperative improvement
+- Build stronger policies with tactical search over legal joint actions, candidate opponent responses, and state evaluation tied to win conditions, speed, risk and future board states. Use replay imitation only with correct information boundaries. Self-play with frozen older policies and external benchmark styles. Train and evaluate with independent seed/team/opponent sets.
+- Add learning updates/checkpoints and compare new and old policies on paired evaluations. Freeze Team AI while Battle AI improves and vice versa. Keep policy, mechanics and data versions in each run. Prevent reward hacking (win/loss primary, no optimizing damage alone), overfitting and forgetting.
+- A discovery is a testable hypothesis, not verified until replicated. No automatic deployment or player build changes. Preserve evidence and explainable trade-offs.
+
+## Research and privacy
+
+This repository is public. Do not commit raw/private replay logs, replay access tokens, names, chat logs, transcripts or training datasets from the user's archive without explicit permission. Put local input under intelligence/local-data/ and generated private outputs under intelligence/local-results/. Do not include them in workflow artifacts or logs. Use synthetic, licensed or explicitly approved redacted fixtures in Git. If local input is unavailable, build/test the adapter with legal synthetic teams and report the gap; do not block P0 on replay imports.
+
+## Codex execution instructions
+
+Start with the first task only. Inspect current tree and upstream availability, implement and test the smallest compatible engine adapter and runner, then report actual evidence and blockers. Use a separate worktree/branch based on research/intelligence-core. Preserve main, do not merge. Make progress within a bounded run; do not run endless simulations or claim targets achieved without actual output. If network is blocked, report the exact dependency and what setting or installation is required; do not bypass security controls. Keep docs/INTELLIGENCE_CODEX_HANDOFF.md current as implementation advances. Later stages depend on passing the engine gates above.
