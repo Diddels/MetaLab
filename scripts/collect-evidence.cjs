@@ -11,7 +11,7 @@ async function fetchJSON(url){
  return JSON.parse(s);
 }
 async function collect({fetcher=fetchJSON,catalogue=loadCatalogue(),now=Date.now(),discover=false}={}){
- const ids=new Set([KICKOFF]),errors=[],events=[];
+ const ids=new Set([KICKOFF]),verifiedFormats=new Set(),errors=[],events=[];
  if(discover){
   try{
    const games=await fetcher(LIMIT+'/games');
@@ -19,6 +19,7 @@ async function collect({fetcher=fetchJSON,catalogue=loadCatalogue(),now=Date.now
     if(!['vgc','champions','pokemonchampions'].includes(String(g.id).toLowerCase().replace(/[^a-z0-9]/g,'')))continue;
     for(const [id,name] of Object.entries(g.formats||{})){
      if(!/regulation(?: set)?\s*m-d|reg\s*m-d|^m-d$/i.test(name))continue;
+     verifiedFormats.add(String(g.id)+':'+id);
      // Bounded discovery: not an assertion that all M-D events are indexed.
      for(let page=1;page<=2;page++){
       const rows=await fetcher(LIMIT+'/tournaments?'+new URLSearchParams({game:g.id,format:id,limit:'20',page:String(page)}));
@@ -35,7 +36,7 @@ async function collect({fetcher=fetchJSON,catalogue=loadCatalogue(),now=Date.now
   try{
    const details=await fetcher(LIMIT+'/tournaments/'+encodeURIComponent(id)+'/details');
    if(details.id!==id)throw Error('Mismatched event identity');
-   const event=eventMetadata(details,now);
+   const event=eventMetadata(details,now,verifiedFormats);
    const standings=await fetcher(LIMIT+'/tournaments/'+encodeURIComponent(id)+'/standings');
    const result=normalizeStandings(event,standings,catalogue);
    // API shape diagnostics only; never dump raw player responses into logs.
@@ -50,7 +51,7 @@ async function collect({fetcher=fetchJSON,catalogue=loadCatalogue(),now=Date.now
  catch(e){errors.push({source:'MetaRoll',error:e.message});}
  const result={schemaVersion:1,regulation:'M-D',format:'Doubles',retrievedAt:new Date(now).toISOString(),
   events,ladder,errors,policy:{referenceLimit:20,referenceRule:'Final tournament top 20; no lower-place replacement for missing sheets',populationMixing:false,
-  estimatedSpreads:false,ladderAttribution:'MetaRoll — https://metaroll.app',publication:'internal QA artifact, not wired to public website'}};
+  estimatedSpreads:false,ladderAttribution:'MetaRoll — https://metaroll.app',publication:'QA artifact, not wired to public website'}};
  console.log('Evidence report',JSON.stringify({events:events.map(e=>({id:e.id,coverage:e.coverage,top20:e.top20.length,references:e.referenceEntrants.length})),ladder:ladder?.coverage??null,errors}));
  return result;
 }
