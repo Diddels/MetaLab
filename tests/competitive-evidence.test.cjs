@@ -1,0 +1,90 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {loadCatalogue}=require('../scripts/evidence-catalogue.cjs');
+const {points,parsePaste,normalizeMember,eventMetadata,normalizeStandings,normalizeLadder,benchmarkIndex,KICKOFF}=require('../scripts/competitive-evidence.cjs');
+const c=loadCatalogue(),now=Date.parse('2026-12-05T12:00:00Z');
+const p={species:'Rillaboom',item:'Assault Vest',ability:'Grassy Surge',nature:'Adamant',moves:['Fake Out','Wood Hammer','Grassy Glide','U-turn']};
+const r=normalizeMember(p,c);assert.equal(r.completeSet,true,r.issues.join(','));
+assert.equal(r.statPoints,null);assert.equal(r.spreadStatus,'unknown');
+assert.equal(normalizeMember({...p,statPoints:{hp:2,atk:32,def:0,spa:0,spd:0,spe:32}},c).spreadStatus,'published');
+assert.equal(normalizeMember({...p,evs:{hp:2,atk:32,spe:32}},c).statPoints,null,'Ambiguous EV unit must not become observed SP');
+assert.equal(points([0,252,0,0,0,252]),null);
+assert.equal(points([32,32,3,0,0,0]),null);
+assert.equal(normalizeMember({...p,moves:['Fake Out','Wood Hammer','Grassy Glide','Protect']},c).completeSet,false);
+assert.equal(normalizeMember({...p,item:'invented item'},c).completeSet,false);
+const heat={species:'Heatran',item:'Heatranite',ability:'Flash Fire',nature:'Modest',moves:['Protect','Heat Wave','Earth Power','Magma Storm']};
+const h=normalizeMember(heat,c);assert.equal(h.species,'Heatran');assert.equal(h.megaCandidate,'Heatran-Mega');assert.equal(h.ability,'Flash Fire');
+const paste=parsePaste('Rillaboom @ Assault Vest\nAbility: Grassy Surge\nAdamant Nature\nSPs: 2 HP / 32 Atk / 32 Spe\n- Fake Out\n- Wood Hammer\n- Grassy Glide\n- U-turn');
+assert.equal(normalizeMember(paste[0],c).statPoints.spe,32);
+assert.equal(normalizeMember(parsePaste('Rillaboom\nEVs: 252 Atk / 252 Spe')[0],c).statPoints,null);
+const d={id:KICKOFF,name:'r/VGC Regulation M-D Kickoff Cup',date:'2026-12-04T18:00:00Z',game:'VGC',format:'M-C',players:25,isPublic:true,decklists:true};
+const provisional=eventMetadata(d,now);assert.equal(provisional.formatConflict,true);assert.equal(provisional.final,false);
+assert.throws(()=>eventMetadata({...d,id:'another-event'},now),/Unconfirmed/);
+assert.throws(()=>eventMetadata({...d,date:'2026-06-18T18:00:00Z'},now),/Outside/);
+assert.throws(()=>eventMetadata({...d,isPublic:false},now),/public/);
+assert.throws(()=>eventMetadata({...d,bannedCards:['Rillaboom']},now),/Custom/);
+// Synthetic fixture, NOT a reported competitive team or a live dataset.
+const full=[p,heat,
+ {species:'Ninetales-Alola',item:'Light Clay',ability:'Snow Warning',nature:'Timid',moves:['Protect','Blizzard','Aurora Veil','Encore']},
+ {species:'Gholdengo',item:'Choice Specs',ability:'Good as Gold',nature:'Modest',moves:['Make It Rain','Shadow Ball','Thunderbolt','Trick']},
+ {species:'Garchomp',item:'Garchompite Z',ability:'Rough Skin',nature:'Modest',moves:['Protect','Earth Power','Draco Meteor','Power Gem']},
+ {species:'Regieleki',item:'Life Orb',ability:'Transistor',nature:'Rash',moves:['Protect','Thunderbolt','Volt Switch','Wild Charge']}];
+const rows=Array.from({length:25},(_,i)=>({player:'fixture-'+i,placing:i+1,record:{wins:3,losses:1,ties:0},decklist:i===0?null:{pokemon:full}}));
+const a=normalizeStandings(provisional,rows,c);
+assert.equal(a.players.length,25);assert.equal(a.coverage.publishedSix,24);assert.equal(a.top20.length,20);assert.equal(a.referenceEntrants.length,0);
+const b=normalizeStandings(eventMetadata({...d,status:'finished'},now),rows,c);
+assert.ok(b.referenceEntrants.length>0,JSON.stringify(b.players[1]));
+assert.ok(!b.referenceEntrants.includes('fixture-0'));assert.ok(!b.referenceEntrants.includes('fixture-20'));assert.equal(b.referenceEntrants.length,19);
+assert.throws(()=>normalizeStandings(provisional,[rows[0],rows[0]],c),/duplicate/);
+assert.equal(normalizeStandings(provisional,[{...rows[1],decklist:{pokemon:[p,p,p,p,p,p]}}],c).players[0].usable,false);
+const raw={version:1,season:'M-9',format:'doubles',capturedAt:'2026-12-04T12:00:00Z',entries:[{name:'Rillaboom',rank:1,items:[{name:'Assault Vest',percent:40}],natures:[{name:'Adamant',percent:50}],spreads:[{statPoints:{hp:2,atk:32,def:0,spa:0,spd:0,spe:32},percent:20}],teammates:[{name:'Sneasler',percent:null}]}]};
+const ladder=normalizeLadder(raw,c,now);assert.equal(ladder.jointSets,false);assert.equal(ladder.entries[0].spreads[0].statPoints.atk,32);assert.equal(ladder.entries[0].teammates[0].percent,null);assert.equal(ladder.entries[0].spreads[0].nature,undefined);
+assert.throws(()=>normalizeLadder({...raw,season:'M-8'},c,now),/season/);
+assert.throws(()=>normalizeLadder({...raw,format:'singles'},c,now),/format/);
+console.log('Competitive evidence QA passed: catalogue validation, unknown spreads, Mega eligibility, regulation isolation, all entrants, top-20 selection and independent ladder distributions.');
+const index=benchmarkIndex([a,b],ladder).find(x=>x.species==='Rillaboom');
+assert.equal(index.finalTop20.length,19);
+assert.equal(index.otherFinal.length,5);
+assert.equal(index.provisional.length,24);
+assert.equal(index.finalTop20[0].statPoints,null);
+assert.equal(index.ladderMarginals.jointSets,false);
+assert.equal(index.ladderMarginals.spreads[0].statPoints.atk,32);
+assert.equal(index.finalTop20[0].spreadStatus,'unknown','Ladder marginals must never fill tournament sheet');
+assert.equal(eventMetadata({...d,id:'verified',name:'Standard Regulation M-D event',format:'CH_MD'},now,new Set(['VGC:CH_MD'])).formatConflict,false);
+console.log('Benchmark index separation QA passed.');
+
+// A provider refusal is not an empty tournament, and does not erase the
+// independently fetched ladder. Keep the failing endpoint and reason.
+const {collect,fetchJSON}=require('../scripts/collect-evidence.cjs');
+(async()=>{
+ const url='https://play.limitlesstcg.com/api/tournaments/'+KICKOFF+'/details';
+ let rejection;
+ try{await fetchJSON(url,async()=>({ok:false,status:400,text:async()=>JSON.stringify({error:'Tournament not completed'})}));}
+ catch(e){rejection=e;}
+ assert.equal(rejection.httpStatus,400);
+ assert.ok(rejection.message.includes('/details'));
+ assert.ok(rejection.message.includes('Tournament not completed'));
+ const partial=await collect({catalogue:c,now,fetcher:async u=>{
+  if(u.includes('limitlesstcg.com'))throw rejection;
+  return raw;
+ }});
+ assert.equal(partial.events.length,0);
+ assert.equal(partial.readiness.kickoff,'unavailable');
+ assert.equal(partial.readiness.ladder,'available');
+ assert.equal(partial.readiness.finalReferenceTeams,0);
+ assert.equal(partial.errors[0].stage,'details');
+ assert.equal(partial.errors[0].httpStatus,400);
+ assert.equal(partial.benchmarkIndex[0].finalTop20.length,0);
+ console.log('Provider failure isolation QA passed.');
+})().catch(e=>{console.error(e);process.exitCode=1;});
+
+// Completed listing and organizer rules have been checked for these exact IDs.
+const covert={...d,id:'6b0b8345e0b5cca158bbfe37',name:'Covert Cloak Champions #1',players:151};
+const crown={...d,id:'6ac968ba115c12b73a5a00f5',name:'REG. M-D|👑CROWN FIGHT Bo3 TOUR #93👑',format:'CUSTOM',players:77};
+for(const reviewed of [covert,crown]){
+ const event=eventMetadata(reviewed,now);
+ assert.equal(event.final,true);assert.ok(event.completionEvidence.includes('/completed'));
+ assert.equal(eventMetadata({...reviewed,status:'ongoing'},now).final,false);
+ assert.throws(()=>eventMetadata({...reviewed,name:'Different event'},now),/title mismatch/);
+}
+console.log('Reviewed completed event QA passed.');
