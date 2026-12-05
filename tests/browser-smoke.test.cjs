@@ -19,14 +19,15 @@ const server=http.createServer(async(req,res)=>{
  }catch{res.writeHead(404);res.end('Not found');}
 });
 (async()=>{
- let browser;
+ let browser,page;
+ const errors=[];
  try{
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const origin='http://127.0.0.1:'+server.address().port;
   browser=await chromium.launch({headless:true});
-  const page=await browser.newPage({viewport:{width:1280,height:900}});
+  page=await browser.newPage({viewport:{width:1280,height:900}});
   page.setDefaultTimeout(15000);
-  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  page.on('pageerror',e=>{errors.push(e.message);console.error('Browser page error:',e.stack||e.message);});
   await page.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());
   await page.goto(origin+'/',{waitUntil:'domcontentloaded'});
   const navigate=view=>page.locator('.nav [data-view="'+view+'"]').click();
@@ -49,6 +50,10 @@ const server=http.createServer(async(req,res)=>{
   const teamBefore=await page.evaluate(()=>JSON.stringify(current().team));
   await cards.a.locator('.lab-species select').selectOption('Aerodactyl');
   await cards.d.locator('.lab-species select').selectOption('Clefable-Mega');
+  assert.equal(await cards.a.locator('.lab-species select').inputValue(),'Aerodactyl');
+  assert.equal(await cards.d.locator('.lab-species select').inputValue(),'Clefable-Mega');
+  assert.equal(errors.length,0,errors.join('\n'));
+  assert.equal(await cards.a.getByRole('combobox',{name:'Ability',exact:true}).count(),1,'Ability must have a unique accessible name');
   await select('a','Ability','Pressure');
   await select('a','Nature','Jolly');await select('a','Item','');
   await select('d','Nature','Modest');
@@ -84,5 +89,11 @@ const server=http.createServer(async(req,res)=>{
   assert.equal(await page.locator('#damageLab .lab-attack-select select').count(),1);
   assert.equal(errors.length,0,errors.join('\n'));
   console.log('Browser QA passed: empty state, legal attacks, live damage, transfers, reset, no team mutation, mobile navigation.');
+ }catch(err){
+  if(page){
+   console.error('Browser QA failure state:',await page.locator('#damageLab').innerText().catch(()=>'(unavailable)'));
+   await page.screenshot({path:'browser-qa-failure.png',fullPage:true,timeout:5000}).catch(()=>{});
+  }
+  throw err;
  }finally{if(browser)await browser.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(err=>{console.error(err);process.exitCode=1;});
