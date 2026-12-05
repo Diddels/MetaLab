@@ -2,6 +2,8 @@ name: Check Champions damage engine
 on:
   pull_request:
     paths:
+      - 'strategy/**'
+      - 'tests/strategy-reasoning.test.cjs'
       - 'site/team-intelligence.js'
       - 'tests/team-intelligence.test.cjs'
       - 'tests/damage-lab.test.cjs'
@@ -26,6 +28,8 @@ jobs:
           node-version: '22'
       - name: Check catalogue and team intelligence
         run: node tests/team-intelligence.test.cjs
+      - name: Offline strategy research QA
+        run: node tests/strategy-reasoning.test.cjs
       - run: bash build_damage_engine.sh
       - name: Browser integration QA
         run: |
