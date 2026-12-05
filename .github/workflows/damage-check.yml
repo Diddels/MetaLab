@@ -15,7 +15,9 @@ permissions:
   contents: read
 jobs:
   smoke-test:
-    runs-on: ubuntu-latest
+    # Playwright 1.56.1 supports Ubuntu 24.04, not the current ubuntu-latest (26.04).
+    # Keep the OS and browser toolchain stable for repeatable QA.
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -28,5 +30,5 @@ jobs:
       - name: Browser integration QA
         run: |
           npm install --prefix "$RUNNER_TEMP/metalab-qa" --ignore-scripts --no-audit --no-fund playwright@1.56.1
-          "$RUNNER_TEMP/metalab-qa/node_modules/.bin/playwright" install chromium
+          "$RUNNER_TEMP/metalab-qa/node_modules/.bin/playwright" install --with-deps chromium
           NODE_PATH="$RUNNER_TEMP/metalab-qa/node_modules" node tests/browser-smoke.test.cjs
