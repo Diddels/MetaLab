@@ -4,6 +4,7 @@ on:
     paths:
       - 'site/team-intelligence.js'
       - 'tests/team-intelligence.test.cjs'
+      - 'tests/damage-lab.test.cjs'
       - 'site/damage-lab.js'
       - 'site/index.html'
       - 'build_damage_engine.sh'
