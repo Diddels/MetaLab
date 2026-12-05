@@ -22,6 +22,12 @@ The first bounded batch completed 16 games on two synthetic rosters over eight s
 
 Run `npm run setup`, `npm test` and `npm run batch -- --verify` from `intelligence/`. Consult the [research validation record](../intelligence/README.md) and [per-game seed and result ledger](../intelligence/fixtures/smoke-v1.json). Treat the seed-specific fixtures as regressions; the separate numerical comparator and official patch sources have the narrower scope documented there.
 
+## Top 20 team experiment (5 December 2026)
+
+The requested first team search now runs under [intelligence/top20](../intelligence/top20/README.md). Twelve lineages tested 120 mutations to their six, items, natures and Champions points. There were 3,840 search games and 792 fresh league games. Each finalist played 132 times. Team 8 placed first at 89–43. Team 9 went 12–0 against Team 8. The winner then went 523–485 against a separate 12-team field, versus 464–544 for its original six on the same seeds. The 60% held-out target remains open. This experiment used fixed movesets and heuristic pilots.
+
+A follow-up tested the Heatran/Primarina substitution and partner-build changes in a four-cell comparison on a second roster-disjoint panel, 1,008 games per cell. The tuned team with Heatran won 513, and the tuned team with Primarina won 493. Team 8 also lost 98 of 120 fresh head-to-head games to Team 9. See the [experiment report](../intelligence/top20/RESULTS.md) for all 12 standings, sets for the winning six, and paired uncertainty estimates.
+
 ## First task: a real, reproducible simulation substrate
 
 1. Inspect upstream Pokémon Showdown simulator and verify the actual format IDs (candidate: gen9championsvgc2026regmd and gen9championsvgc2026regmdbo3), current support for Champions stat points, species, items, Mega Evolution and doubles rules. Inspect source and pin an exact upstream revision or package version; respect licenses. If no compatible build is available, document the missing features, fail closed, and do not silently substitute Scarlet/Violet mechanics. This uses a mechanics dependency, not an external battle AI.

@@ -25,6 +25,21 @@ jobs:
       - run: npm run setup
       - run: npm test
       - run: npm run batch -- --verify
+      - run: node top20/search.cjs
+      - run: node top20/comparison.cjs
+      - run: python3 top20/report.py local-results/top20-ledger.json.gz local-results/top20 --comparison local-results/top20-comparison.json.gz --verify
+      - name: Save synthetic Top 20 team experiment
+        uses: actions/upload-artifact@v4
+        with:
+          name: intelligence-top20-teams
+          path: |
+            intelligence/local-results/top20-ledger.json.gz
+            intelligence/local-results/top20-comparison.json.gz
+            intelligence/local-results/top20/top20-results.md
+            intelligence/local-results/top20/top20-teams.txt
+            intelligence/local-results/top20/top20-winner.txt
+          if-no-files-found: error
+          retention-days: 7
       - name: Save synthetic experiment ledger
         if: always()
         uses: actions/upload-artifact@v4
