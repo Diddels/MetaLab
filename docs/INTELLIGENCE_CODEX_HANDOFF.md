@@ -14,6 +14,14 @@ Build our own cooperating Team AI and Battle AI for Pokémon Champions VGC Regul
 - Restricted doubles proxy: reported 5,750 simulated games and a 73.8% combined held-out proxy score for a manually seeded Mega Delphox/Garchomp/Primarina/Rillaboom/Farigiraf/Heatran build. Neither this model nor the result is validated Champions performance; do not train on it as ground truth. The policy was fixed and variants predefined; this is optimization, not autonomous discovery. Stop expanding the proxy.
 - Nothing here establishes a competitive 60% win rate or a complete battle engine. The prior execution environment could not install the full simulator. Reproduce earlier experiments only if useful for infrastructure tests.
 
+## P0 implementation update (5 December 2026)
+
+The research branch now runs real, seeded individual M-D doubles games with Pokémon Showdown at `7aa073fb2e466ad984fa24619312f87e42543a46`. The two M-D IDs resolve to the Champions doubles mod. The adapter verifies six registered, four picked, level 50 and a 66-point budget. Open-sheet observation, simultaneous decisions, forced switches, replayable snapshots and separate fixed policies are implemented under `intelligence/`.
+
+The first bounded batch completed 16 games on two synthetic rosters over eight seeds with swapped policies. All 16 repeated decision/event digests matched, with zero failures and zero draws. A separate pinned calculator agreed on 72 stats and two damage scenarios over 128 seeds each. Official December patch checks cover selected move data and Flash Fire persistence through Mega Evolution. Further interactions require external game or reference evidence. BO3 orchestration, live clocks, private replay import and learning remain pending.
+
+Run `npm run setup`, `npm test` and `npm run batch -- --verify` from `intelligence/`. Consult the [research validation record](../intelligence/README.md) and [per-game seed and result ledger](../intelligence/fixtures/smoke-v1.json). Treat the seed-specific fixtures as regressions; the separate numerical comparator and official patch sources have the narrower scope documented there.
+
 ## First task: a real, reproducible simulation substrate
 
 1. Inspect upstream Pokémon Showdown simulator and verify the actual format IDs (candidate: gen9championsvgc2026regmd and gen9championsvgc2026regmdbo3), current support for Champions stat points, species, items, Mega Evolution and doubles rules. Inspect source and pin an exact upstream revision or package version; respect licenses. If no compatible build is available, document the missing features, fail closed, and do not silently substitute Scarlet/Violet mechanics. This uses a mechanics dependency, not an external battle AI.

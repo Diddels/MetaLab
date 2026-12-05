@@ -1,0 +1,11 @@
+{
+  "name": "metalab-intelligence",
+  "private": true,
+  "version": "0.1.0",
+  "engines": { "node": ">=22.18.0" },
+  "scripts": {
+    "setup": "node setup.cjs",
+    "test": "node --test --test-timeout=90000 test/*.test.cjs",
+    "batch": "node run.cjs"
+  }
+}

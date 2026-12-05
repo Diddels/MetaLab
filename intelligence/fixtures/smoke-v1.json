@@ -1,0 +1,290 @@
+{
+  "format": "gen9championsvgc2026regmd",
+  "engine": "7aa073fb2e466ad984fa24619312f87e42543a46",
+  "rosters": "5f26d4f8a1b5544c3b34a6599abf48881bf8ba2630936b38127dd21e79691924",
+  "maxDecisions": 256,
+  "totals": {
+    "scheduled": 16,
+    "completed": 16,
+    "failed": 0,
+    "draws": 0,
+    "p1Wins": 7,
+    "p2Wins": 9,
+    "reproduced": 16,
+    "reproductionFailures": 0
+  },
+  "games": [
+    {
+      "index": 0,
+      "swap": false,
+      "seed": "gen5,1f58e09e118c4e72",
+      "policies": {
+        "p1": "random-legal-v1",
+        "p2": "attack-first-v1"
+      },
+      "policySeeds": {
+        "p1": "metalab/p0/v1/0/p1",
+        "p2": "metalab/p0/v1/0/p2"
+      },
+      "winner": "p2",
+      "turns": 9,
+      "decisions": 12,
+      "trace": "f3c3daa59253914e806d356d885df044b8502aebf6b9ee3573f6ea1692caaec3"
+    },
+    {
+      "index": 0,
+      "swap": true,
+      "seed": "gen5,1f58e09e118c4e72",
+      "policies": {
+        "p1": "attack-first-v1",
+        "p2": "random-legal-v1"
+      },
+      "policySeeds": {
+        "p1": "metalab/p0/v1/0/p1",
+        "p2": "metalab/p0/v1/0/p2"
+      },
+      "winner": "p1",
+      "turns": 6,
+      "decisions": 9,
+      "trace": "86c446d0d0f7d5ee218fe2eb681b34cd4edb22288c46c4216db1fbd971603a52"
+    },
+    {
+      "index": 1,
+      "swap": false,
+      "seed": "gen5,22002e145a0c9b93",
+      "policies": {
+        "p1": "random-legal-v1",
+        "p2": "attack-first-v1"
+      },
+      "policySeeds": {
+        "p1": "metalab/p0/v1/1/p1",
+        "p2": "metalab/p0/v1/1/p2"
+      },
+      "winner": "p2",
+      "turns": 10,
+      "decisions": 15,
+      "trace": "0c246c02decd2af39d4179e12910651c2e8c02d91e7ab31ec202fdc2c82b19f5"
+    },
+    {
+      "index": 1,
+      "swap": true,
+      "seed": "gen5,22002e145a0c9b93",
+      "policies": {
+        "p1": "attack-first-v1",
+        "p2": "random-legal-v1"
+      },
+      "policySeeds": {
+        "p1": "metalab/p0/v1/1/p1",
+        "p2": "metalab/p0/v1/1/p2"
+      },
+      "winner": "p1",
+      "turns": 9,
+      "decisions": 13,
+      "trace": "97b96f0dc60c43d46421632dcdd1b8d7b98e3a5821c7d335539a50a2176c6875"
+    },
+    {
+      "index": 2,
+      "swap": false,
+      "seed": "gen5,2f4383d3dd04e0e3",
+      "policies": {
+        "p1": "random-legal-v1",
+        "p2": "attack-first-v1"
+      },
+      "policySeeds": {
+        "p1": "metalab/p0/v1/2/p1",
+        "p2": "metalab/p0/v1/2/p2"
+      },
+      "winner": "p2",
+      "turns": 5,
+      "decisions": 8,
+      "trace": "64b9053c5de8879a62170fb8ae1536c79d70bd2cb3877b5028f9abfb0bceb01b"
+    },
+    {
+      "index": 2,
+      "swap": true,
+      "seed": "gen5,2f4383d3dd04e0e3",
+      "policies": {
+        "p1": "attack-first-v1",
+        "p2": "random-legal-v1"
+      },
+      "policySeeds": {
+        "p1": "metalab/p0/v1/2/p1",
+        "p2": "metalab/p0/v1/2/p2"
+      },
+      "winner": "p1",
+      "turns": 7,
+      "decisions": 10,
+      "trace": "345eb5c34731c4a5f5013535eb5aa3c4e50ef57d9364cee9c22d0ba62188d281"
+    },
+    {
+      "index": 3,
+      "swap": false,
+      "seed": "gen5,7a126ed91adac1b1",
+      "policies": {
+        "p1": "random-legal-v1",
+        "p2": "attack-first-v1"
+      },
+      "policySeeds": {
+        "p1": "metalab/p0/v1/3/p1",
+        "p2": "metalab/p0/v1/3/p2"
+      },
+      "winner": "p1",
+      "turns": 5,
+      "decisions": 9,
+      "trace": "44c7670bf1289b72074379c64350795469de6886884a5f03c756d67ae0e9692f"
+    },
+    {
+      "index": 3,
+      "swap": true,
+      "seed": "gen5,7a126ed91adac1b1",
+      "policies": {
+        "p1": "attack-first-v1",
+        "p2": "random-legal-v1"
+      },
+      "policySeeds": {
+        "p1": "metalab/p0/v1/3/p1",
+        "p2": "metalab/p0/v1/3/p2"
+      },
+      "winner": "p2",
+      "turns": 9,
+      "decisions": 14,
+      "trace": "4ab4019af65ce5be906cafda8e5a3d64fdf1e83f0901bc2e0567f91247339bcc"
+    },
+    {
+      "index": 4,
+      "swap": false,
+      "seed": "gen5,a392915483a9e07f",
+      "policies": {
+        "p1": "random-legal-v1",
+        "p2": "attack-first-v1"
+      },
+      "policySeeds": {
+        "p1": "metalab/p0/v1/4/p1",
+        "p2": "metalab/p0/v1/4/p2"
+      },
+      "winner": "p2",
+      "turns": 9,
+      "decisions": 12,
+      "trace": "473d57b8a914a6fec98ba72967a91ce3cce7de38ad908a6754c2a67b3c141392"
+    },
+    {
+      "index": 4,
+      "swap": true,
+      "seed": "gen5,a392915483a9e07f",
+      "policies": {
+        "p1": "attack-first-v1",
+        "p2": "random-legal-v1"
+      },
+      "policySeeds": {
+        "p1": "metalab/p0/v1/4/p1",
+        "p2": "metalab/p0/v1/4/p2"
+      },
+      "winner": "p1",
+      "turns": 8,
+      "decisions": 12,
+      "trace": "15dee763e39396827ca98cde198a95b0042472a0064ffe5a162951b5faa9b80c"
+    },
+    {
+      "index": 5,
+      "swap": false,
+      "seed": "gen5,5fdcdfaa99d27ff0",
+      "policies": {
+        "p1": "random-legal-v1",
+        "p2": "attack-first-v1"
+      },
+      "policySeeds": {
+        "p1": "metalab/p0/v1/5/p1",
+        "p2": "metalab/p0/v1/5/p2"
+      },
+      "winner": "p2",
+      "turns": 6,
+      "decisions": 9,
+      "trace": "68c10eec1e87034c9e1b38a5e8422c2eb91732da236a8b860d7af46e92b33d0e"
+    },
+    {
+      "index": 5,
+      "swap": true,
+      "seed": "gen5,5fdcdfaa99d27ff0",
+      "policies": {
+        "p1": "attack-first-v1",
+        "p2": "random-legal-v1"
+      },
+      "policySeeds": {
+        "p1": "metalab/p0/v1/5/p1",
+        "p2": "metalab/p0/v1/5/p2"
+      },
+      "winner": "p1",
+      "turns": 8,
+      "decisions": 12,
+      "trace": "45faa5b482bd9b8e049599eb2751bfb314efba9fa2a86978fdf720a10d932f2c"
+    },
+    {
+      "index": 6,
+      "swap": false,
+      "seed": "gen5,632062a5dc56c371",
+      "policies": {
+        "p1": "random-legal-v1",
+        "p2": "attack-first-v1"
+      },
+      "policySeeds": {
+        "p1": "metalab/p0/v1/6/p1",
+        "p2": "metalab/p0/v1/6/p2"
+      },
+      "winner": "p2",
+      "turns": 6,
+      "decisions": 9,
+      "trace": "3706843a0530ef071b0f492296c27725e30cc11a39744176e7994210ba79a519"
+    },
+    {
+      "index": 6,
+      "swap": true,
+      "seed": "gen5,632062a5dc56c371",
+      "policies": {
+        "p1": "attack-first-v1",
+        "p2": "random-legal-v1"
+      },
+      "policySeeds": {
+        "p1": "metalab/p0/v1/6/p1",
+        "p2": "metalab/p0/v1/6/p2"
+      },
+      "winner": "p2",
+      "turns": 11,
+      "decisions": 15,
+      "trace": "9febe2d891ef92096271173439c903b9afeefd702f1ce6bc7282608f8cf1dad2"
+    },
+    {
+      "index": 7,
+      "swap": false,
+      "seed": "gen5,7e7e863bb7257243",
+      "policies": {
+        "p1": "random-legal-v1",
+        "p2": "attack-first-v1"
+      },
+      "policySeeds": {
+        "p1": "metalab/p0/v1/7/p1",
+        "p2": "metalab/p0/v1/7/p2"
+      },
+      "winner": "p2",
+      "turns": 7,
+      "decisions": 10,
+      "trace": "4f4907e2596322c08d6efdadcb8f71b455035ea14032490f11222ee8a416a157"
+    },
+    {
+      "index": 7,
+      "swap": true,
+      "seed": "gen5,7e7e863bb7257243",
+      "policies": {
+        "p1": "attack-first-v1",
+        "p2": "random-legal-v1"
+      },
+      "policySeeds": {
+        "p1": "metalab/p0/v1/7/p1",
+        "p2": "metalab/p0/v1/7/p2"
+      },
+      "winner": "p1",
+      "turns": 4,
+      "decisions": 7,
+      "trace": "59e2762837ea3a5ce5dccd71ffef4befffbf2d91c96267533452017116650314"
+    }
+  ]
+}
