@@ -77,3 +77,14 @@ const {collect,fetchJSON}=require('../scripts/collect-evidence.cjs');
  assert.equal(partial.benchmarkIndex[0].finalTop20.length,0);
  console.log('Provider failure isolation QA passed.');
 })().catch(e=>{console.error(e);process.exitCode=1;});
+
+// Completed listing and organizer rules have been checked for these exact IDs.
+const covert={...d,id:'6b0b8345e0b5cca158bbfe37',name:'Covert Cloak Champions #1',players:151};
+const crown={...d,id:'6ac968ba115c12b73a5a00f5',name:'REG. M-D|👑CROWN FIGHT Bo3 TOUR #93👑',format:'CUSTOM',players:77};
+for(const reviewed of [covert,crown]){
+ const event=eventMetadata(reviewed,now);
+ assert.equal(event.final,true);assert.ok(event.completionEvidence.includes('/completed'));
+ assert.equal(eventMetadata({...reviewed,status:'ongoing'},now).final,false);
+ assert.throws(()=>eventMetadata({...reviewed,name:'Different event'},now),/title mismatch/);
+}
+console.log('Reviewed completed event QA passed.');
