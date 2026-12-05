@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs/promises'),path=require('node:path');
 const {loadCatalogue}=require('./evidence-catalogue.cjs');
-const {eventMetadata,normalizeStandings,normalizeLadder,benchmarkIndex,KICKOFF}=require('./competitive-evidence.cjs');
+const {eventMetadata,normalizeStandings,normalizeLadder,benchmarkIndex,KICKOFF,reviewedEvents}=require('./competitive-evidence.cjs');
 const LIMIT='https://play.limitlesstcg.com/api',META='https://metaroll.app/api/v1';
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
 async function fetchJSON(url,request=fetch){
@@ -23,7 +23,7 @@ async function fetchJSON(url,request=fetch){
  return JSON.parse(s);
 }
 async function collect({fetcher=fetchJSON,catalogue=loadCatalogue(),now=Date.now(),discover=false}={}){
- const ids=new Set([KICKOFF]),verifiedFormats=new Set(),errors=[],events=[];
+ const ids=new Set(Object.keys(reviewedEvents)),verifiedFormats=new Set(),errors=[],events=[];
  if(discover){
   try{
    const games=await fetcher(LIMIT+'/games');
@@ -78,7 +78,8 @@ async function main(){
  await fs.mkdir(out,{recursive:true});
  // Snapshot by timestamp instead of overwriting prior observations. No public deploy.
  await fs.writeFile(path.join(out,data.retrievedAt.replace(/[:.]/g,'-')+'.json'),JSON.stringify(data,null,2)+'\n',{flag:'wx'});
- if(!data.events.some(e=>e.id===KICKOFF&&e.coverage.validatedSets>0)||!data.ladder)process.exitCode=1;
+ // The objective is validated final tournament evidence, not one specific event.
+ if(!data.readiness.finalReferenceTeams||!data.ladder)process.exitCode=1;
 }
 if(require.main===module)main().catch(e=>{console.error(e.message);process.exitCode=1;});
 module.exports={collect,fetchJSON};
