@@ -7,6 +7,14 @@ const START=Date.parse('2026-12-02T02:00:00Z'),END=Date.parse('2027-03-03T02:00:
 const KICKOFF='6b0dab6ee0b5cca158bc0c77';
 const official='https://news.pokemon-home.com/en/page/878.html';
 const kickoffURL='https://play.limitlesstcg.com/tournament/'+KICKOFF+'/details';
+// Explicitly reviewed organizer rules and the provider's completed event list.
+// Other mismatched-format events still require individual review.
+const reviewedEvents=Object.freeze({
+ [KICKOFF]:{title:'rvgcregulationmdkickoffcup',completed:false},
+ '6b0b8345e0b5cca158bbfe37':{title:'covertcloakchampions1',completed:true},
+ '6ac968ba115c12b73a5a00f5':{title:'regmdcrownfightbo3tour93',completed:true}
+});
+const completedEvidence='https://play.limitlesstcg.com/tournaments/completed?game=VGC&page=1';
 function text(v){return typeof v==='string'&&v.trim()?v.trim():null;}
 function named(v){return text(v)||text(v?.name);}
 function integer(v){return Number.isInteger(v)&&v>=0?v:null;}
@@ -88,16 +96,20 @@ function eventMetadata(details,now=Date.now(),verifiedFormats=new Set()){
  const explicit=/(?:reg(?:ulation)?(?:\s+set)?\s*)?m[-\s]?d\b/i.test(details.name);
  const declared=key(details.format);
  const matchedFormat=['md','regmd','championsregmd','regulationsetmd'].includes(declared)||verifiedFormats.has(String(details.game)+':'+String(details.format));
- const approved=details.id===KICKOFF&&key(details.name)==='rvgcregulationmdkickoffcup';
+ const review=reviewedEvents[details.id];
+ const approved=!!review&&key(details.name)===review.title;
+ if(review&&!approved)throw Error('Reviewed event title mismatch');
  if(!approved&&!matchedFormat)throw Error('Unconfirmed M-D format; require verified event override');
  if(!approved&&/\bm[-\s]?[abc]\b/i.test(details.name))throw Error('Conflicting regulation in event title');
  if(!approved&&!explicit&&!matchedFormat)throw Error('M-D unconfirmed');
  if(!approved&&!['vgc','champions','pokemonchampions'].includes(key(details.game)))throw Error('Unrecognized tournament game');
- const final=details.finished===true||['finished','completed'].includes(key(details.status));
+ const providerFinal=details.finished===true||['finished','completed'].includes(key(details.status));
+ const providerUnfinished=details.finished===false||['ongoing','running','upcoming','pending','cancelled','canceled','inprogress','registration'].includes(key(details.status));
+ const final=!providerUnfinished&&(providerFinal||approved&&review.completed===true);
  return {id:details.id,title:details.name,date:details.date,regulation:'M-D',format:'Doubles',providerFormat:details.format??null,
   source:'Limitless',sourceURL:'https://play.limitlesstcg.com/tournament/'+details.id+'/details',
-  regulationEvidence:approved?kickoffURL:official,formatConflict:!matchedFormat,
-  reportedPlayers:integer(details.players),completion:final?'provider-confirmed-final':'provisional',final};
+  regulationEvidence:approved?'https://play.limitlesstcg.com/tournament/'+details.id+'/details':official,formatConflict:!matchedFormat,
+  reportedPlayers:integer(details.players),completion:final?'provider-confirmed-final':'provisional',completionEvidence:final?(providerFinal?'API completion status':completedEvidence):null,final};
 }
 function normalizeStandings(event,rows,c){
  if(!Array.isArray(rows))throw Error('Unexpected standings response');
@@ -166,4 +178,4 @@ function benchmarkIndex(events,ladder){
   rank:e.rank,items:e.items,natures:e.natures,spreads:e.spreads,moves:e.moves,abilities:e.abilities,jointSets:false};
  return [...index.values()].sort((a,b)=>a.species.localeCompare(b.species));
 }
-module.exports={points,parsePaste,teamArray,normalizeMember,eventMetadata,normalizeStandings,normalizeLadder,benchmarkIndex,KICKOFF};
+module.exports={points,parsePaste,teamArray,normalizeMember,eventMetadata,normalizeStandings,normalizeLadder,benchmarkIndex,KICKOFF,reviewedEvents};
