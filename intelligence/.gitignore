@@ -1,0 +1,10 @@
+/local-data/
+/local-results/
+/private-handoff/
+*.zip
+*.local.json
+.env
+.env.*
+node_modules/
+__pycache__/
+.venv/
