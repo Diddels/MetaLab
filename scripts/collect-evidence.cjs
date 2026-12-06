@@ -1,5 +1,6 @@
 'use strict';
 const fs=require('node:fs/promises'),path=require('node:path');
+const {audit,share}=require('./shared-evidence.cjs');
 const {loadCatalogue}=require('./evidence-catalogue.cjs');
 const {eventMetadata,normalizeStandings,normalizeLadder,benchmarkIndex,KICKOFF,reviewedEvents}=require('./competitive-evidence.cjs');
 const LIMIT='https://play.limitlesstcg.com/api',META='https://metaroll.app/api/v1';
@@ -74,10 +75,17 @@ async function collect({fetcher=fetchJSON,catalogue=loadCatalogue(),now=Date.now
 }
 async function main(){
  const args=process.argv.slice(2),out=args.find(x=>x.startsWith('--out='))?.slice(6)||'evidence-qa';
- const data=await collect({discover:args.includes('--discover')});
+ const catalogue=loadCatalogue();
+ const data=await collect({catalogue,discover:args.includes('--discover')});
+ const report=audit(data,catalogue),shared=share(data);
+ console.log('Validation audit',JSON.stringify(report));
+ console.log('Shared evidence digest',shared.contentDigest);
  await fs.mkdir(out,{recursive:true});
  // Snapshot by timestamp instead of overwriting prior observations. No public deploy.
- await fs.writeFile(path.join(out,data.retrievedAt.replace(/[:.]/g,'-')+'.json'),JSON.stringify(data,null,2)+'\n',{flag:'wx'});
+ const stamp=data.retrievedAt.replace(/[:.]/g,'-');
+ // The public repository's QA artifacts need only source-row references, not player IDs.
+ await fs.writeFile(path.join(out,stamp+'-shared.json'),JSON.stringify(shared,null,2)+'\n',{flag:'wx'});
+ await fs.writeFile(path.join(out,stamp+'-audit.json'),JSON.stringify(report,null,2)+'\n',{flag:'wx'});
  // The objective is validated final tournament evidence, not one specific event.
  if(!data.readiness.finalReferenceTeams||!data.ladder)process.exitCode=1;
 }
