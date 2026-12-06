@@ -305,10 +305,12 @@ assert.throws(()=>picker.rows(shared,{...evalResult,sourceDigest:'bad'}),/matchi
  const {archive,pairs,inspect}=require('../scripts/archive-evidence.cjs');
  const {normalize,reconcile}=require('../scripts/import-pokebase-evidence.cjs');
  const permission={schemaVersion:1,source:'Limitless',localStorageConfirmed:true,researchUseConfirmed:true,permissionReference:'Synthetic fixture only'};
+ permission.additionalSources=[{...permission,source:'MetaRoll'}];
  const pokebase={...permission,source:'PokéBase'};
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'metalab-history-'));
  try{
   await assert.rejects(()=>archive(root,shared,evalResult,{...permission,localStorageConfirmed:false}),/permission/);
+  await assert.rejects(()=>archive(root,shared,evalResult,{...permission,additionalSources:[]}),/MetaRoll/);
   const one=await archive(root,shared,evalResult,permission);
   assert.equal(one.added,true);
   assert.equal((await archive(root,shared,evalResult,permission)).added,false);
