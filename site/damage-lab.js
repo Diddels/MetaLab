@@ -68,6 +68,8 @@ function combatant(key,title){
  for(const t of exactForm(p.name)?.types||[])card.append(typePill(t));
  const change=q=>{lab[key]=q;if(key==='a')lab.move='';if(key==='second')lab.move2='';clearResults();renderDamageLab();};
  card.append(speciesControl(p,change));
+ if(state.format==='Doubles'&&window.openCompetitiveBuilds)card.append(btn('Load competitive build',()=>window.openCompetitiveBuilds(p.name,patch=>change({...emptyCombatant(),...patch}))));
+ if(p.notes?.startsWith('Tournament baseline:')){const detail=el('details');detail.append(el('summary','Competitive source & assumptions'),el('p',p.notes),el('small','Damage uses the current editable values, not the original sheet. Mega calculations assume the selected Mega form is active.'));card.append(detail);}
  const team=current().team.map((x,i)=>[String(i),x.name?'Slot '+(i+1)+' · '+displayName(x.name):'']).filter(x=>x[1]);
  card.append(selectControl('Load from my team',[['','Choose a team member…'],...team],p.sourceSlot>=0?String(p.sourceSlot):'',v=>{if(v!=='')change(fromTeam(Number(v)));}));
  if(!p.name){card.append(el('p','Pick a Pokémon or load one from your team.','lab-placeholder'));return card;}
