@@ -173,3 +173,30 @@ assert.equal(evalResult.top20['requires-review'],2);
 assert.throws(()=>evaluate({...shared,regulation:'M-C'},c,pass),/Invalid shared evidence/);
 assert.throws(()=>evaluate({...shared,retrievedAt:'tampered'},c,pass),/Invalid shared evidence/);
 console.log('Multi-level evidence QA passed: Mega-only ability, unknown points, unresolved fields, conflict, digest and non-mutation.');
+
+// Browser reader consumes the same contract as research. The validator stub
+// here tests the adapter, not game legality (live CI separately runs Showdown).
+const picker=require('../site/competitive-builds.js');
+const loaded=picker.rows(shared,evalResult);
+assert.equal(loaded.length,23*6);
+assert.equal(loaded[0].recommended,true);
+const rilla=loaded.find(r=>r.species==='Rillaboom');
+assert.equal(rilla.points,null);
+assert.throws(()=>picker.makeBuild(rilla,{},c),/Stat Points/);
+const patch=picker.makeBuild(rilla,{points:[2,32,0,0,0,32],pointLabel:'estimated physical'},c);
+assert.equal(patch.item,'Assault Vest');
+assert.equal(patch.move4,'U-turn');
+assert.equal(patch.sp,'2 / 32 / 0 / 0 / 0 / 32');
+assert.ok(patch.notes.includes('SP assumption: estimated physical'));
+const megaShared=share({...source,events:[megaEvent]});
+const megaResults=evaluate(megaShared,c,pass);
+const megaRow=picker.rows(megaShared,megaResults).find(x=>x.species==='Heatran'&&x.startingAbility===null);
+assert.ok(megaRow);assert.throws(()=>picker.makeBuild(megaRow,{points:[2,0,0,32,0,32]},c),/starting ability/);
+assert.equal(picker.makeBuild(megaRow,{ability:'Flash Fire',points:[2,0,0,32,0,32]},c).name,'Heatran-Mega');
+assert.throws(()=>picker.rows(shared,{...evalResult,sourceDigest:'bad'}),/matching/);
+(async()=>{
+ const {webcrypto}=require('node:crypto');
+ assert.equal((await picker.loadFiles(shared,evalResult,webcrypto)).length,loaded.length);
+ await assert.rejects(()=>picker.loadFiles({...shared,retrievedAt:'tampered'},evalResult,webcrypto),/checksum/);
+ console.log('Competitive build picker QA passed: matched snapshot, source preservation, unknown fields, explicit estimates and digest.');
+})().catch(e=>{console.error(e);process.exitCode=1;});
