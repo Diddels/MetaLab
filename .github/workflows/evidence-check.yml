@@ -4,6 +4,7 @@ on:
     paths:
       - 'scripts/*evidence*.cjs'
       - 'tests/competitive-evidence.test.cjs'
+      - 'tests/discover-evidence.test.cjs'
       - 'site/index.html'
       - 'site/competitive-builds.js'
       - 'site/competitive-picker.js'
@@ -24,6 +25,10 @@ jobs:
           node-version: '22'
       - name: Validate evidence normalization and catalogue
         run: node tests/competitive-evidence.test.cjs
+      - name: Test tournament discovery and inspect live metadata
+        run: |
+          node tests/discover-evidence.test.cjs
+          node scripts/discover-evidence.cjs
       - name: Fetch current M-D evidence from documented APIs
         run: node scripts/collect-evidence.cjs --out=evidence-qa/M-D
       - name: Check out pinned Codex research validator
