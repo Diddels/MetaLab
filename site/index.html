@@ -1099,7 +1099,7 @@ function renderBuildReview(){
  if(p.notes?.startsWith('Tournament baseline:')){const detail=el('details');detail.append(el('summary','Competitive source & assumptions'),el('p',p.notes));root.append(detail);}
 }
 function renderBuildWizard(){
- const p=current().team[slot],state=buildWizardState(builderMode,buildStep,!!p?.name.trim());builderMode=state.mode;buildStep=state.step;
+ const p=current().team[slot],wizardState=buildWizardState(builderMode,buildStep,!!p?.name.trim());builderMode=wizardState.mode;buildStep=wizardState.step;
  const editing=builderMode==='edit',full=firstFreeSlot(current().team)<0;$('builderPicker').hidden=editing||full;$('editPanel').hidden=!editing;$('editPanel').open=editing;
  $('build-add').disabled=full;$('build-add').textContent=full?'✓ Team full':'＋ Add Pokémon';
  if(!editing)return;
