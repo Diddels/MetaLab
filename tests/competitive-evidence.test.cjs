@@ -217,16 +217,24 @@ assert.throws(()=>picker.rows(shared,{...evalResult,sourceDigest:'bad'}),/matchi
  assert.equal(gate({...enabled,permission:{...enabled.permission,evidence:''}},publishTime),false);
  assert.equal(gate(enabled,Date.parse('2026-12-06T22:59:59Z')),false);
  assert.equal(gate(enabled,Date.parse('2027-01-06T02:00:00Z')),false);
- const events=[covert,crown,{...d,id:'6ad8f1978a8383117e3f0c28',name:'Alpensee Tour (Reg M-D) #86'}].map(e=>normalizeStandings(eventMetadata({...e,players:1},now),[rows[1]],c));
+ const additions=[
+  {...d,id:'6b101d30ada8eea1c94d7699',name:'🏆 METAVGC ARENA #6 | REG M-D | $10 🏆'},
+  {...d,id:'6b0a89e0e0b5cca158bbf696',name:'Friday Fight Night 84! $50 Prize & Team Report M-D'},
+  {...d,id:'6aff0e979c256f7bbd23ff05',name:'🍋Sitrus-Series🍋|Champions-MD|#85'},
+  {...d,id:'6ad7442e8a8383117e3efee1',name:'London Corviknights VGC Weekly Tour 24! (Reg M-D)'}
+ ];
+ for(const event of additions){assert.equal(eventMetadata(event,now).final,true);assert.throws(()=>eventMetadata({...event,name:'Wrong event'},now),/title mismatch/);}
+ assert.throws(()=>eventMetadata({...d,id:'6b0ae445ada8eea1c94d4ca6',name:'VGC Indigo League #9 (Prize: Shiny Heatran)'},now),/Unconfirmed/);
+ const events=[covert,crown,{...d,id:'6ad8f1978a8383117e3f0c28',name:'Alpensee Tour (Reg M-D) #86'},...additions].map(e=>normalizeStandings(eventMetadata({...e,players:1},now),[rows[1]],c));
  const s=share({...source,events}),v=evaluate(s,c,pass);
  const feed=await prepare(s,v,c,publishTime);
- assert.equal(feed.builds.length,18);
- assert.equal(feed.events.length,3);
+ assert.equal(feed.builds.length,42);
+ assert.equal(feed.events.length,7);
  assert.equal(feed.sourceDigest,s.contentDigest);
  assert.equal(feed.builds[0].points,null);
  assert.equal(feed.ladder,undefined);
  assert.ok(!JSON.stringify(feed).includes('fixture-'));
- assert.equal((await picker.loadFeed(feed,c,publishTime)).length,18);
+ assert.equal((await picker.loadFeed(feed,c,publishTime)).length,42);
  await assert.rejects(()=>picker.loadFeed({...feed,retrievedAt:'2026-12-04T00:00:00Z'},c,publishTime),/checksum/);
  await assert.rejects(()=>picker.loadFeed(feed,c,Date.parse('2027-01-06T02:00:00Z')),/season/);
  const missing=share({...source,events:events.slice(1)});
