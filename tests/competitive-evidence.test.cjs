@@ -88,3 +88,25 @@ for(const reviewed of [covert,crown]){
  assert.throws(()=>eventMetadata({...reviewed,name:'Different event'},now),/title mismatch/);
 }
 console.log('Reviewed completed event QA passed.');
+
+// Regression for the actual provider shape identified in Codex's field.cjs.
+// Fixture uses synthetic builds; it is not an observed tournament roster.
+const apiMember=({species,moves,...rest})=>({name:species,attacks:moves,...rest});
+const apiRows=rows.map(row=>({...row,decklist:row.decklist?row.decklist.pokemon.map(apiMember):null}));
+const actualShape=normalizeStandings(eventMetadata({...d,status:'finished'},now),apiRows,c);
+assert.equal(actualShape.coverage.validatedSets,24);
+assert.equal(actualShape.referenceEntrants.length,19);
+assert.equal(actualShape.players[1].members[0].moves.join('|'),p.moves.join('|'));
+assert.equal(actualShape.players[1].members[0].statPoints,null);
+assert.equal(normalizeMember({...apiMember(p),moves:['Protect']},c).completeSet,false);
+assert.ok(normalizeMember({...apiMember(p),attacks:['Fake Out','Wood Hammer','Grassy Glide','Protect']},c).issues.includes('Assault Vest with status move'));
+assert.equal(normalizeMember({...apiMember(full[2]),name:'Alolan Ninetales'},c).species,'Ninetales-Alola');
+assert.equal(normalizeMember({name:'Eternal Flower Floette'},c).species,'Floette-Eternal');
+assert.equal(normalizeMember({name:'Indeedee ♀'},c).species,'Indeedee-F');
+assert.equal(normalizeMember({name:'Basculegion ♀'},c).species,'Basculegion-F');
+assert.equal(normalizeMember({name:'Wash Rotom'},c).species,'Rotom-Wash');
+assert.equal(normalizeMember({name:'Tatsugiri Droopy Form'},c).species,'Tatsugiri-Droopy');
+const alpensee=eventMetadata({...d,id:'6ad8f1978a8383117e3f0c28',name:'Alpensee Tour (Reg M-D) #86'},now);
+assert.equal(alpensee.final,true);
+assert.ok(alpensee.completionEvidence.endsWith('/standings'));
+console.log('Limitless attacks schema and reviewed Alpensee QA passed.');
