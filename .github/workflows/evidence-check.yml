@@ -82,6 +82,11 @@ jobs:
             test ! -e "$RUNNER_TEMP/staged-feed.json"
           fi
           test ! -e site/competitive-feed.json
+      - name: Compute tournament distributions for local research QA
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/track-evidence.cjs "$RUNNER_TEMP/tournament-statistics.json" evidence-qa/M-D/*-shared.json
       - name: Retain QA snapshot
         if: always()
         uses: actions/upload-artifact@v4
