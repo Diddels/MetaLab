@@ -4,6 +4,7 @@ const { makePolicy } = require('./policies.cjs');
 const { simulateGame, runJob } = require('./battle-runner.cjs');
 const { createTeamSpace } = require('./team-space.cjs');
 const { compareBuilds, searchTeam } = require('./team-evaluation.cjs');
+const { estimateStatPoints } = require('./stat-point-estimator.cjs');
 
 module.exports = { FORMAT, createBattle, restore, validateTeam, makePolicy, simulateGame, runJob,
-  createTeamSpace, compareBuilds, searchTeam };
+  createTeamSpace, compareBuilds, searchTeam, estimateStatPoints };

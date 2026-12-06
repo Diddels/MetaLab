@@ -48,3 +48,7 @@ The supported experiment uses the two published rosters in `teams.cjs`. Hidden t
 The legality gate caught an early double-KO scenario containing Magnezone, which this M-D build rejected. The permanent scenario uses slower Gengar and Heatran and verifies that changing their unexecuted choices leaves the opponent's observation identical.
 
 The reference matrix has no direct cartridge damage captures. Its numerical coverage is confined to the stated sets and scenarios. Independent game evidence for remaining combinations, tournament timing and series behavior is pending. The batch establishes simulator operation and reproducibility. Competitive evaluation, learning and replay counterfactuals have separate gates in the handoff.
+
+## Replay Stat Point estimation
+
+The research package provides a deterministic solver for normalized M-D doubles observations. See the [Stat Point estimator contract](STAT_POINT_ESTIMATOR.md) for supported evidence, output fields and validation.
