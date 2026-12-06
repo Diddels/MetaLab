@@ -205,7 +205,7 @@ assert.throws(()=>picker.rows(shared,{...evalResult,sourceDigest:'bad'}),/matchi
 // the denied and hypothetical-enabled policies exercise both paths.
 (async()=>{
  const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
- const {gate,prepare,noRegression,promote,stage}=require('../scripts/publish-evidence.cjs');
+ const {gate,prepare,noRegression,promote,stage,stageSummary}=require('../scripts/publish-evidence.cjs');
  const configured=require('../config/competitive-publication.json');
  const policy={...configured,publicDelivery:false,permission:{confirmed:false,commercialUseConfirmed:false,evidence:null,reviewedAt:null}};
  const publishTime=Date.parse('2026-12-07T06:00:00Z');
@@ -249,6 +249,18 @@ assert.throws(()=>picker.rows(shared,{...evalResult,sourceDigest:'bad'}),/matchi
   assert.equal((await stage(enabled,cache,target,c,publishTime)).status,'unavailable');
   await promote(enabled,s,v,cache,c,publishTime);
   assert.equal((await stage(enabled,cache,target,c,publishTime)).status,'available');
+  const summaryPath=path.join(dir,'site','tournament-summary.json');
+  assert.equal((await stageSummary(enabled,target,summaryPath,c,publishTime)).events,7);
+  const api=require('../site/tournament-summary.js');
+  const summary=JSON.parse(fs.readFileSync(summaryPath,'utf8'));
+  const validated=await api.load(summary,publishTime);
+  assert.equal(validated.events.length,7);
+  assert.equal(validated.events[0].acceptedTeams,1);
+  assert.equal(validated.events[0].usage[0].count,1);
+  assert.equal(validated.sourceDigest,feed.contentDigest);
+  await assert.rejects(()=>api.load({...summary,sourceDigest:'f'.repeat(64)},publishTime),/checksum/);
+  assert.equal((await stageSummary(policy,target,summaryPath,c,publishTime)).status,'disabled');
+  assert.equal(fs.existsSync(summaryPath),false);
   const before=fs.readFileSync(cache,'utf8');
   await assert.rejects(()=>promote(enabled,missing,evaluate(missing,c,pass),cache,c,publishTime),/Incomplete reviewed event/);
   assert.equal(fs.readFileSync(cache,'utf8'),before);
@@ -285,4 +297,51 @@ assert.throws(()=>picker.rows(shared,{...evalResult,sourceDigest:'bad'}),/matchi
  assert.equal(featured().latest.id,'6b101d30ada8eea1c94d7699');
  assert.equal(featured().largest.players,176);
  console.log('Tournament tracking QA passed: event deduplication, separate reference pool, per-field denominators and unknown SP.');
+})().catch(e=>{console.error(e);process.exitCode=1;});
+
+
+(async()=>{
+ const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+ const {archive,pairs,inspect}=require('../scripts/archive-evidence.cjs');
+ const {normalize,reconcile}=require('../scripts/import-pokebase-evidence.cjs');
+ const permission={schemaVersion:1,source:'Limitless',localStorageConfirmed:true,researchUseConfirmed:true,permissionReference:'Synthetic fixture only'};
+ const pokebase={...permission,source:'PokéBase'};
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'metalab-history-'));
+ try{
+  await assert.rejects(()=>archive(root,shared,evalResult,{...permission,localStorageConfirmed:false}),/permission/);
+  const one=await archive(root,shared,evalResult,permission);
+  assert.equal(one.added,true);
+  assert.equal((await archive(root,shared,evalResult,permission)).added,false);
+  const latest=share({...source,retrievedAt:'2026-12-05T13:00:00Z'});
+  const two=await archive(root,latest,evaluate(latest,c,pass),permission);
+  assert.notEqual(one.key,two.key);
+  assert.equal((await inspect(root)).events[0].versions.length,2);
+  const list=await pairs(root);
+  assert.equal(list.length,2);
+  const report=await require('../scripts/track-evidence.cjs').track(list);
+  assert.equal(report.allAccepted.acceptedTeams,23);
+  const member=shared.events[0].teams[2].members[0];
+  const target={eventId:shared.events[0].id,sourceDigest:shared.contentDigest,row:shared.events[0].teams[2].row,member:1,matchEvidence:'Synthetic exact source reference'};
+  const record={recordId:'fixture-pokebase-1',sourceURL:'https://pokebase.app/pokemon-champions/teams/example',observationType:'tournament-member',species:member.species,item:member.item,ability:member.ability,nature:member.nature,moves:member.moves,statPointUnit:'champions-sp',spreadStatus:'published',statPoints:[2,32,0,0,0,32],target};
+  const exportFile={kind:'metalab-pokebase-export',schemaVersion:1,source:'PokéBase',regulation:'M-D',format:'Doubles',retrievedAt:shared.retrievedAt,records:[record]};
+  assert.throws(()=>normalize(exportFile,permission,c),/permission/);
+  assert.throws(()=>normalize({...exportFile,records:[{...record,statPointUnit:'ev'}]},pokebase,c),/Champions SP/);
+  assert.throws(()=>normalize({...exportFile,records:[{...record,spreadStatus:'estimated'}]},pokebase,c),/spread status/);
+  assert.throws(()=>normalize({...exportFile,records:[record,{...record,recordId:'duplicate'}]},pokebase,c),/Duplicate tournament member/);
+  const normalized=normalize(exportFile,pokebase,c);
+  const [match]=await reconcile(normalized,list);
+  assert.equal(match.status,'exact-set-match-review-required');
+  assert.deepEqual(match.proposedStatPoints,[2,32,0,0,0,32]);
+  assert.equal(member.statPoints,null);
+  const [conflict]=await reconcile(normalize({...exportFile,records:[{...record,nature:'Jolly'}]},pokebase,c),list);
+  assert.equal(conflict.status,'set-conflict');
+  const [independent]=await reconcile(normalize({...exportFile,records:[{...record,observationType:'published-build',target:null}]},pokebase,c),list);
+  assert.equal(independent.status,'independent-build-candidate');
+  fs.appendFileSync(one.file,' ');
+  // Whitespace alone is not data corruption; tamper with a field instead.
+  const corrupt=JSON.parse(fs.readFileSync(one.file,'utf8'));
+  corrupt.shared.retrievedAt='tampered';fs.writeFileSync(one.file,JSON.stringify(corrupt));
+  await assert.rejects(()=>pairs(root),/checksum/);
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
+ console.log('History and PokéBase import QA passed: permissions, immutable versions, deduplication, explicit SP, exact-match proposals and corruption detection.');
 })().catch(e=>{console.error(e);process.exitCode=1;});
