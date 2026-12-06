@@ -9,6 +9,9 @@ on:
       - 'site/damage-lab.js'
       - 'site/mechanics.js'
       - 'site/index.html'
+      - 'site/competitive-builds.js'
+      - 'site/competitive-picker.js'
+      - 'scripts/*evidence*.cjs'
       - 'build_damage_engine.sh'
       - '.github/workflows/damage-check.yml'
 permissions:
