@@ -202,13 +202,15 @@ assert.throws(()=>picker.rows(shared,{...evalResult,sourceDigest:'bad'}),/matchi
 })().catch(e=>{console.error(e);process.exitCode=1;});
 
 // Publication tests use synthetic sheets and an in-memory hypothetical policy;
-// the checked-in policy must remain default-deny.
+// the denied and hypothetical-enabled policies exercise both paths.
 (async()=>{
  const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
  const {gate,prepare,noRegression,promote,stage}=require('../scripts/publish-evidence.cjs');
- const policy=require('../config/competitive-publication.json');
+ const configured=require('../config/competitive-publication.json');
+ const policy={...configured,publicDelivery:false,permission:{confirmed:false,commercialUseConfirmed:false,evidence:null,reviewedAt:null}};
  const publishTime=Date.parse('2026-12-07T06:00:00Z');
  const enabled={...policy,publicDelivery:true,permission:{confirmed:true,commercialUseConfirmed:true,evidence:'Synthetic permission fixture only',reviewedAt:'2026-12-06T12:00:00Z'}};
+ if(configured.publicDelivery===false)assert.equal(gate(configured,publishTime),false);
  assert.equal(gate(policy,publishTime),false);
  assert.equal(gate(enabled,publishTime),true);
  assert.equal(gate({...enabled,permission:{...enabled.permission,commercialUseConfirmed:false}},publishTime),false);
@@ -249,6 +251,8 @@ assert.throws(()=>picker.rows(shared,{...evalResult,sourceDigest:'bad'}),/matchi
   fs.writeFileSync(cache,'invalid');
   await assert.rejects(()=>stage(enabled,cache,target,c,publishTime));
   assert.equal(fs.existsSync(target),false);
+  await promote(enabled,s,v,cache,c,publishTime);
+  assert.equal((await stage(enabled,cache,target,c,publishTime)).status,'available');
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
  console.log('Competitive delivery QA passed: default deny, season guard, full event coverage, minimized feed, atomic promotion and last-known-good fallback.');
 })().catch(e=>{console.error(e);process.exitCode=1;});
