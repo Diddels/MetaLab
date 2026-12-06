@@ -6,6 +6,7 @@ on:
       - 'tests/competitive-evidence.test.cjs'
       - 'tests/discover-evidence.test.cjs'
       - 'site/index.html'
+      - 'site/tournament-spotlight.js'
       - 'site/competitive-builds.js'
       - 'site/competitive-picker.js'
       - 'config/competitive-publication.json'
