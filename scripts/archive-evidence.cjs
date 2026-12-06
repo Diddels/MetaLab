@@ -36,11 +36,15 @@ function immutable(dir,key,value){
 }
 async function archive(dir,shared,validation,permission){
  if(!permitted(permission,'Limitless'))throw Error('Confirm local storage and research permission before archiving');
+ if(shared?.ladder&&!permission.additionalSources?.some(p=>permitted(p,'MetaRoll')))throw Error('Confirm MetaRoll permission for bundled ladder evidence');
  await loadFiles(shared,validation);
  const root=directory(dir),payload={schemaVersion:1,kind:'metalab-archived-evidence',shared,validation};
  const key=sha(payload);
- const receipt={schemaVersion:1,kind:'metalab-archive-permission',source:'Limitless',snapshotKey:key,permissionReference:permission.permissionReference};
- immutable(path.join(root,'permissions'),sha(receipt),receipt);
+ const sources=[permission,...(shared.ladder?permission.additionalSources.filter(p=>permitted(p,'MetaRoll')):[])];
+ for(const p of sources){
+  const receipt={schemaVersion:1,kind:'metalab-archive-permission',source:p.source,snapshotKey:key,permissionReference:p.permissionReference};
+  immutable(path.join(root,'permissions'),sha(receipt),receipt);
+ }
  return {...immutable(path.join(root,'snapshots'),key,payload),key};
 }
 async function pairs(dir){
