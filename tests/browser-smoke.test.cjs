@@ -82,6 +82,51 @@ const server=http.createServer(async(req,res)=>{
   await page.getByRole('button',{name:'Reset',exact:true}).click();
   assert.equal(await result.isVisible(),false);
   assert.equal(await page.locator('#lab-calculate').isDisabled(),true);
+
+  // Synthetic UI fixture only; the live workflow independently validates real sheets.
+  const {createHash}=require('node:crypto');
+  const member={species:'Rillaboom',megaCandidate:null,item:'Assault Vest',ability:'Grassy Surge',nature:'Adamant',moves:['Fake Out','Wood Hammer','Grassy Glide','U-turn'],statPoints:null,spreadStatus:'unknown'};
+  const body={kind:'metalab-competitive-evidence',schemaVersion:1,regulation:'M-D',format:'Doubles',retrievedAt:'2026-12-05T12:00:00Z',events:[{id:'synthetic-fixture',title:'Synthetic UI fixture',final:true,teams:[{row:1,placing:1,reference:true,members:Array.from({length:6},()=>member)}]}]};
+  const shared={...body,contentDigest:createHash('sha256').update(JSON.stringify(body)).digest('hex')};
+  const validation={kind:'metalab-evidence-validation',schemaVersion:1,sourceDigest:shared.contentDigest,engineRevision:'7aa073fb2e466ad984fa24619312f87e42543a46',events:[{id:'synthetic-fixture',teams:[{row:1,placing:1,originalReference:true,referenceCandidate:true,level:'competitive-evidence',legality:'legal-completion-found',memberEvidence:Array.from({length:6},()=>({submittedAbility:'Grassy Surge',startingAbility:'Grassy Surge',issues:[]}))}]}]};
+  const dialog=page.getByRole('dialog',{name:'Competitive builds'});
+  const loadButton=card=>card.getByRole('button',{name:'Load competitive build',exact:true});
+  await cards.a.locator('.lab-species select').selectOption('Rillaboom');
+  await loadButton(cards.a).click();
+  await dialog.getByLabel('Evidence JSON files').setInputFiles([
+   {name:'fixture-shared.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(shared))},
+   {name:'fixture-validation.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(validation))}
+  ]);
+  await dialog.getByRole('button',{name:'Import evidence',exact:true}).click();
+  await dialog.getByLabel('Tournament build',{exact:true}).selectOption('0');
+  await dialog.getByRole('button',{name:'Use this build',exact:true}).click();
+  assert.match(await dialog.innerText(),/Choose six legal Stat Points/);
+  await dialog.getByLabel('Stat Point source',{exact:true}).selectOption('physical');
+  await dialog.getByRole('button',{name:'Use this build',exact:true}).click();
+  assert.equal(await dialog.count(),0);
+  assert.equal(await cards.a.getByLabel('Item',{exact:true}).inputValue(),'Assault Vest');
+  assert.equal(await cards.a.getByLabel('Nature',{exact:true}).inputValue(),'Adamant');
+  assert.equal(await cards.a.getByLabel('Atk',{exact:true}).inputValue(),'32');
+  assert.equal(await page.evaluate(()=>JSON.stringify(current().team)),teamBefore);
+  await navigate('optimizer');
+  await cards.d.locator('.lab-species select').selectOption('Rillaboom');
+  await loadButton(cards.d).click();
+  await dialog.getByLabel('Tournament build',{exact:true}).selectOption('0');
+  await dialog.getByLabel('Stat Point source',{exact:true}).selectOption('manual');
+  await dialog.getByLabel('Manual Stat Points',{exact:true}).fill('32 / 32 / 0 / 0 / 2 / 0');
+  await dialog.getByRole('button',{name:'Use this build',exact:true}).click();
+  assert.equal(await cards.d.getByLabel('HP',{exact:true}).inputValue(),'32');
+  assert.equal(await page.evaluate(()=>JSON.stringify(current().team)),teamBefore);
+  await page.evaluate(()=>{addToTeam({name:'Rillaboom'});openBuildEditor(0);});
+  await page.locator('#buildSelected').getByRole('button',{name:'Load competitive build',exact:true}).click();
+  await dialog.getByLabel('Tournament build',{exact:true}).selectOption('0');
+  await dialog.getByLabel('Stat Point source',{exact:true}).selectOption('physical');
+  await dialog.getByRole('button',{name:'Use this build',exact:true}).click();
+  const built=await page.evaluate(()=>current().team[0]);
+  assert.equal(built.item,'Assault Vest');assert.equal(built.move4,'U-turn');
+  assert.match(built.notes,/SP assumption: estimated/);
+  await page.evaluate(saved=>{current().team=JSON.parse(saved);save();renderTeam();},teamBefore);
+  console.log('Competitive picker browser QA passed: explicit local import, manual and estimated SP, three tools and no unapproved team edits.');
   await page.setViewportSize({width:390,height:844});
   await navigate('optimizer');
   assert.equal(await page.locator('#view-optimizer').isVisible(),true);
