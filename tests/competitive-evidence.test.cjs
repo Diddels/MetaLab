@@ -264,3 +264,25 @@ assert.throws(()=>picker.rows(shared,{...evalResult,sourceDigest:'bad'}),/matchi
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
  console.log('Competitive delivery QA passed: default deny, season guard, full event coverage, minimized feed, atomic promotion and last-known-good fallback.');
 })().catch(e=>{console.error(e);process.exitCode=1;});
+
+(async()=>{
+ const {track}=require('../scripts/track-evidence.cjs');
+ const pair={shared,validation:evalResult};
+ const r=await track([pair,pair]);
+ assert.equal(r.events.length,1);assert.equal(r.allAccepted.acceptedTeams,23);
+ assert.equal(r.reviewedTop20.acceptedTeams,18);
+ const rilla=r.allAccepted.species.find(s=>s.name==='Rillaboom');
+ assert.equal(rilla.usagePercent,100);assert.equal(rilla.items[0].value,'Assault Vest');
+ assert.equal(rilla.items[0].denominator,23);
+ assert.equal(rilla.statPointCoverage.known,0);assert.deepEqual(rilla.statPoints,[]);
+ assert.equal(rilla.jointSets[0].set.statPoints,null);
+ assert.equal(rilla.jointSets[0].set.moves.length,4);
+ const latest=share({...source,retrievedAt:'2026-12-05T13:00:00Z'});
+ const changed=await track([pair,{shared:latest,validation:evaluate(latest,c,pass)}]);
+ assert.equal(changed.allAccepted.acceptedTeams,23);
+ assert.equal(changed.events[0].retrievedAt,latest.retrievedAt);
+ const {featured}=require('../site/tournament-spotlight.js');
+ assert.equal(featured().latest.id,'6b101d30ada8eea1c94d7699');
+ assert.equal(featured().largest.players,176);
+ console.log('Tournament tracking QA passed: event deduplication, separate reference pool, per-field denominators and unknown SP.');
+})().catch(e=>{console.error(e);process.exitCode=1;});
