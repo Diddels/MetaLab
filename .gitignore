@@ -3,3 +3,7 @@
 /.research-validator/
 /evidence-qa/
 /browser-qa-failure.png
+
+/site/tournament-summary.json
+/permission.local.json
+/local-archive/

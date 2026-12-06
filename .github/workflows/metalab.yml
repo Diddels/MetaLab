@@ -64,7 +64,7 @@ jobs:
       - name: Check competitive publication policy
         id: competitive-policy
         run: |
-          rm -f site/competitive-feed.json
+          rm -f site/competitive-feed.json site/tournament-summary.json
           echo "enabled=$(node scripts/publish-evidence.cjs gate)" >> "$GITHUB_OUTPUT"
       - name: Restore last validated competitive feed
         if: steps.competitive-policy.outputs.enabled == 'true'
@@ -110,6 +110,9 @@ jobs:
         id: competitive-stage
         continue-on-error: true
         run: node scripts/publish-evidence.cjs stage .competitive-cache/feed.json site/competitive-feed.json
+      - name: Stage permitted tournament spotlight
+        continue-on-error: true
+        run: node scripts/publish-evidence.cjs stage-summary site/competitive-feed.json site/tournament-summary.json
       - name: Cache successfully promoted competitive feed
         if: steps.competitive-refresh.outcome == 'success' && steps.competitive-stage.outcome == 'success' && hashFiles('site/competitive-feed.json') != ''
         uses: actions/cache/save@v4
