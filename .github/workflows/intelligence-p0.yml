@@ -1,5 +1,10 @@
 name: Intelligence P0 research checks
 on:
+  pull_request:
+    branches: [research/intelligence-core]
+    paths:
+      - 'intelligence/**'
+      - '.github/workflows/intelligence-p0.yml'
   push:
     branches: [research/intelligence-core]
     paths:
