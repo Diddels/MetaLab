@@ -348,5 +348,94 @@ function renderCoachTips(){
   root.append(el('small','Optional heuristic suggestions, not AI or optimized guarantees. Nothing changes until you click Apply; undo is available until the build changes.'));
  }
 }
+
+/* Optional v0.5 experiment. Builds and results are local copies; no team edit,
+   simulation, AI advice, or claim of observed opponent spreads. */
+function renderBenchmarkBeta(root,i){
+ const panel=el('details',undefined,'benchmark-beta');
+ panel.append(el('summary','Competitive Benchmarks (Beta)'));
+ const content=el('div',undefined,'benchmark-beta-content');panel.append(content);root.append(panel);
+ let ready=false;
+ panel.addEventListener('toggle',()=>{
+  if(!panel.open||ready)return;ready=true;
+  const original=current().team[i],format=state.format,signature=JSON.stringify(original);
+  content.append(el('p','Compare this saved build against one clearly labelled opponent scenario. Nothing changes in your team.'));
+  const points=parseSP(original.sp||'');
+  if(!original.sp?.trim()||!validSP(points)||!natureName(original.nature)||!abilityOptions(original.name).includes(original.ability)||!itemMatchesForm(original)||!bestMoves(original).length){
+   content.append(el('p','Choose your nature, ability, item/form, valid Stat Points and at least one damaging move first.','notice'));return;
+  }
+  const your=fromTeam(i),output=el('div',undefined,'benchmark-beta-results');
+  const opponent=el('select');opponent.setAttribute('aria-label','Benchmark opponent');
+  const option=(parent,value,label)=>{const o=el('option',label);o.value=value;parent.append(o);};
+  option(opponent,'','Choose opponent…');
+  const listed=new Set();
+  const top=el('optgroup');top.label='Current selection: '+(chosen().watchlist?'watchlist':'ranked sample');
+  for(const g of groupRankings(chosen().rows,20))for(const r of g.variants){
+   const f=exactForm(r.name);if(!f||listed.has(f.name))continue;listed.add(f.name);option(top,f.name,displayName(f.name));
+  }
+  if(top.children.length)opponent.append(top);
+  const rest=el('optgroup');rest.label='Other eligible forms';
+  for(const f of FORM_GROUPS.flat().slice().sort((a,b)=>displayName(a.name).localeCompare(displayName(b.name)))){
+   if(listed.has(f.name))continue;listed.add(f.name);option(rest,f.name,displayName(f.name));
+  }
+  opponent.append(rest);
+  const role=el('select');role.setAttribute('aria-label','Benchmark opponent spread');
+  for(const r of ROLE_SPREADS.filter(r=>['physical','special','bulkyphysical','bulkyspecial','physicalwall','specialwall'].includes(r.id)))option(role,r.id,r.label);
+  role.value='special';
+  const attack=el('select');attack.setAttribute('aria-label','Benchmark your attack');
+  for(const move of bestMoves(your))option(attack,move,move);
+  const incoming=el('select');incoming.setAttribute('aria-label','Benchmark opponent attack');
+  const wrap=(label,control)=>{const l=el('label',label,'lab-field');l.append(control);return l;};
+  const form=el('div',undefined,'lab-grid');form.append(wrap('Opponent',opponent),wrap('Estimated opponent spread',role),wrap('Your selected attack',attack),wrap('Opponent attack (scenario)',incoming));
+  const assumption=el('p',undefined,'muted');
+  let enemy=null;
+  const isCurrent=()=>state.format===format&&JSON.stringify(current().team[i])===signature;
+  const compare=btn('Compare matchup',()=>{
+   output.replaceChildren();
+   if(!isCurrent()){output.append(el('p','Your saved build changed. Reopen this benchmark.','notice'));return;}
+   if(!enemy||!incoming.value||!attack.value)return;
+   const field={...fresh().battle,format};
+   const outgoing=damage(your,enemy,attack.value,field),received=damage(enemy,your,incoming.value,field);
+   const tile=(title,r,n)=>{const card=el('div',undefined,'benchmark-beta-tile');card.append(el('h4',title),el('small',n),el('strong',r.ok?r.min+'–'+r.max+' HP ('+pct(r.min,r.full)+'–'+pct(r.max,r.full)+')':r.error));return card;};
+   const grid=el('div',undefined,'benchmark-beta-grid');
+   grid.append(tile('Outgoing damage',outgoing,attack.value),tile('Incoming damage',received,incoming.value));
+   const speed=el('div',undefined,'benchmark-beta-tile');speed.append(el('h4','Speed'),el('strong',outgoing.ok?outgoing.speedA+' vs '+outgoing.speedD:'Unavailable'),el('small',outgoing.ok?(outgoing.speedA===outgoing.speedD?'Speed tie':outgoing.speedA>outgoing.speedD?'Your Pokémon is faster':'Opponent is faster')+' at equal priority, neutral field.':'Check the selected inputs.'));grid.append(speed);output.append(grid);
+   if(received.ok)output.append(el('p',received.max<received.hp?'Survives every raw damage roll in this scenario.':received.min>=received.hp?'Raw damage always reaches current HP in this scenario.':'Survival depends on the raw damage roll.'));
+   output.append(el('small','Full HP, no boosts, no weather or terrain, no extra modifiers, doubles spread damage when applicable. Selected Mega forms are active. Raw damage does not simulate a turn, accuracy, redirection or survival effects.'));
+   function open(goal){
+    if(!isCurrent()){output.append(el('p','Your saved build changed. Reopen this benchmark.','notice'));return;}
+    const next=fresh(),defensive=goal==='survive';
+    next.a=copy(defensive?enemy:your);next.d=copy(defensive?your:enemy);next.move=defensive?incoming.value:attack.value;
+    if(goal){next.mode='optimize';next.goal=goal;}
+    lab=next;showView(goal?'optimizer':'damage',true);
+   }
+   const actions=el('div',undefined,'toolbar');
+   if(outgoing.ok)actions.append(btn('Open damage calculator',()=>open('')),btn('Optimize outgoing damage',()=>open('ko')));
+   if(received.ok)actions.append(btn('Optimize survival',()=>open('survive')));
+   output.append(actions,btn('View Team Check',()=>showView('coach')));
+  },'primary');
+  function configure(){
+   output.replaceChildren();incoming.replaceChildren();option(incoming,'','Choose opponent attack…');
+   enemy=opponent.value?calcBuild(opponent.value,role.value):null;
+   if(enemy){
+    enemy.buildOrigin='Benchmark opponent: estimated role template, not an observed competitive set.';
+    for(const move of legalCalcMoves(enemy,true))option(incoming,move,move);
+    const ability=exactForm(enemy.name)?.stone?megaAbilities(enemy.name)[0]:enemy.ability;
+    assumption.textContent='Hypothetical opponent · '+(enemy.nature||'Neutral')+' · '+(ability||'Unspecified ability')+' · '+(enemy.item||'No item')+' · SP '+enemy.sp+'. Edit additional assumptions in the calculator.';
+   }else assumption.textContent='Select an opponent to see the assumed build.';
+   compare.disabled=true;
+  }
+  opponent.onchange=()=>{
+   const base=baseStats(opponent.value);
+   if(base)role.value=base[1]>=base[3]?'physical':'special';
+   configure();
+  };
+  role.onchange=configure;
+  incoming.onchange=attack.onchange=()=>{output.replaceChildren();compare.disabled=!enemy||!incoming.value||!attack.value;};
+  content.append(form,assumption,compare,output);configure();
+ });
+}
+window.renderBenchmarkBeta=renderBenchmarkBeta;
+
 window.renderDamageLab=renderDamageLab;window.renderCoachTips=renderCoachTips;
 })();
