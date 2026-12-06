@@ -39,6 +39,8 @@ async function archive(dir,shared,validation,permission){
  await loadFiles(shared,validation);
  const root=directory(dir),payload={schemaVersion:1,kind:'metalab-archived-evidence',shared,validation};
  const key=sha(payload);
+ const receipt={schemaVersion:1,kind:'metalab-archive-permission',source:'Limitless',snapshotKey:key,permissionReference:permission.permissionReference};
+ immutable(path.join(root,'permissions'),sha(receipt),receipt);
  return {...immutable(path.join(root,'snapshots'),key,payload),key};
 }
 async function pairs(dir){
@@ -74,7 +76,8 @@ async function main(){
  if(cmd==='index'){console.log(JSON.stringify(await inspect(dir),null,2));return;}
  if(cmd==='stats'){
   const [out]=args;if(!out)throw Error('Supply statistics output path');
-  const report=await track(await pairs(dir));fs.writeFileSync(out,JSON.stringify(report,null,2)+'\n',{flag:'wx',mode:0o600});return;
+  const folder=directory(path.dirname(path.resolve(out))),target=path.join(folder,path.basename(out));
+  const report=await track(await pairs(dir));fs.writeFileSync(target,JSON.stringify(report,null,2)+'\n',{flag:'wx',mode:0o600});return;
  }
  throw Error('Expected add, index or stats');
 }
