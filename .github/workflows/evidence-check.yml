@@ -5,6 +5,9 @@ on:
       - 'scripts/*evidence*.cjs'
       - 'tests/competitive-evidence.test.cjs'
       - 'tests/discover-evidence.test.cjs'
+      - 'tests/test_collectors.py'
+      - 'update.py'
+      - 'history_items.py'
       - 'site/index.html'
       - 'site/tournament-spotlight.js'
       - 'site/tournament-summary.js'
@@ -25,6 +28,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Ranking and history collector regression checks
+        run: python tests/test_collectors.py
       - name: Validate evidence normalization and catalogue
         run: node tests/competitive-evidence.test.cjs
       - name: Test tournament discovery and inspect live metadata
