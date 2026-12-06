@@ -31,6 +31,7 @@ const server=http.createServer(async(req,res)=>{
   await page.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());
   await page.goto(origin+'/',{waitUntil:'domcontentloaded'});
   const navigate=view=>page.locator('.nav [data-view="'+view+'"]').click();
+  async function source(value){const advanced=page.locator('#rankingAdvanced');if(await advanced.getAttribute('open')===null)await advanced.locator('summary').click();await page.getByLabel('Ranking source',{exact:true}).selectOption(value);}
   const result=page.locator('#lab-results');
   const numeric=page.locator('#lab-results .lab-big').first();
   const cards={a:page.locator('#damageLab .lab-offense').first(),d:page.locator('#damageLab .lab-defense')};
@@ -216,7 +217,8 @@ const server=http.createServer(async(req,res)=>{
      {name:'Sneasler',position:4,usage:0},
      {name:'Whimsicott',position:5,usage:null},
      {name:'Regidrago',position:6,usage:101}]},
-    'smogon-Singles':{status:'ok',rows:[{name:'Rillaboom',position:1,usage:12.34}]}
+    'smogon-Singles':{status:'ok',rows:[{name:'Rillaboom',position:1,usage:12.34}]},
+    'limitless-Doubles':{status:'ok',note:'Synthetic 100 submitted teams',rows:[{name:'Heatran',position:1,usage:50.5}] }
    }};
    current().feed='smogon';renderRanks();
   });
@@ -237,18 +239,41 @@ const server=http.createServer(async(req,res)=>{
   await navigate('stats');
   assert.equal(await page.locator('#rankColumnLabel').innerText(),'Rank');
   assert.match(await page.locator('#rankings .stats-usage').first().innerText(),/32\.7%/);
-  await page.getByLabel('Ranking source',{exact:true}).selectOption('cbd');
+  await source('cbd');
   assert.equal(await page.locator('#rankings .stats-usage').first().innerText(),'—');
+  const rankPopulation=page.getByLabel('Ranking population',{exact:true}),buildPopulation=page.getByLabel('Builder ranking population',{exact:true});
+  assert.equal(await rankPopulation.inputValue(),'ladder');
+  await rankPopulation.selectOption('tournaments');
+  assert.match(await page.locator('#source').innerText(),/provisional tournament sample/);
+  assert.equal(await page.locator('#rankings .stats-usage').first().innerText(),'50.5%');
+  await page.locator('#rankings .name').first().click();
+  assert.match(await page.locator('#detailStatus').innerText(),/No ladder statistics are substituted/);
   await navigate('building');
+  assert.equal(await buildPopulation.inputValue(),'tournaments');
+  assert.equal(await usage.first().innerText(),'50.5%');
+  await buildPopulation.selectOption('ladder');
+  assert.equal(await usage.first().innerText(),'—');
+  await navigate('stats');
+  assert.equal(await rankPopulation.inputValue(),'ladder');
+  assert.equal(await page.locator('#feed').inputValue(),'cbd');
+  assert.equal(await page.locator('#detailTitle').innerText(),'Pokémon stats');
+  await page.evaluate(()=>{delete board.sources['limitless-Doubles'];renderRanks();});
+  await rankPopulation.selectOption('tournaments');
+  assert.match(await page.locator('#statsRangeNote').innerText(),/No verified current tournament ranking snapshot/);
+  assert.equal(await page.locator('#rankings .stats-usage').count(),0);
+  await rankPopulation.selectOption('ladder');
+  await navigate('building');
+  console.log('Population selector QA passed: shared menus, distinct percentages, no ladder substitution, unavailable data and restored ladder source.');
   assert.equal(await usage.first().innerText(),'—');
   await page.getByLabel('Battle format',{exact:true}).selectOption('Singles');
   await navigate('stats');
-  await page.getByLabel('Ranking source',{exact:true}).selectOption('smogon');
+  assert.equal(await page.locator('#rankPopulation option[value="tournaments"]').isDisabled(),true);
+  await source('smogon');
   await navigate('building');
   assert.equal(await usage.first().innerText(),'12.3%');
   await page.getByLabel('Battle format',{exact:true}).selectOption('Doubles');
   await navigate('stats');
-  await page.getByLabel('Ranking source',{exact:true}).selectOption('smogon');
+  await source('smogon');
   await navigate('building');
   await page.setViewportSize({width:390,height:844});
   assert.equal(await pick.first().evaluate(r=>r.scrollWidth<=r.clientWidth+1),true,'Mobile usage row must not overflow');
