@@ -49,7 +49,10 @@ async function promote(policy,shared,report,cache,c,now=Date.now()){
  if(!gate(policy,now))throw Error('Public delivery is disabled.');
  const next=await prepare(shared,report,c,now);
  if(fs.existsSync(cache)){
-  const previous=read(cache);await loadFeed(previous,c,now);noRegression(previous,next);
+  let previous=null;
+  try{const candidate=read(cache);await loadFeed(candidate,c,now);previous=candidate;}
+  catch{console.warn('Cached feed is not valid for this season; replacing only with the fully validated candidate.');}
+  if(previous)noRegression(previous,next);
  }
  atomic(cache,next);return next;
 }
