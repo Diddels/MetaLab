@@ -7,6 +7,7 @@ on:
       - 'tests/discover-evidence.test.cjs'
       - 'site/index.html'
       - 'site/tournament-spotlight.js'
+      - 'site/tournament-summary.js'
       - 'site/competitive-builds.js'
       - 'site/competitive-picker.js'
       - 'config/competitive-publication.json'
@@ -82,6 +83,24 @@ jobs:
             test ! -e "$RUNNER_TEMP/staged-feed.json"
           fi
           test ! -e site/competitive-feed.json
+          node <<'NODE'
+          const fs=require('node:fs');
+          const api=require('./site/tournament-summary.js');
+          const {loadFeed}=require('./site/competitive-builds.js');
+          const {loadCatalogue}=require('./scripts/evidence-catalogue.cjs');
+          (async()=>{
+            const feed=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/preview-feed.json','utf8'));
+            await loadFeed(feed,loadCatalogue());
+            const summary=await api.fromFeed(feed);
+            const checked=await api.load(summary);
+            console.log('Live spotlight summary QA:',checked.events.length,'events; no public staging.');
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          NODE
+          node scripts/publish-evidence.cjs stage-summary "$RUNNER_TEMP/preview-feed.json" "$RUNNER_TEMP/summary-staged.json"
+          if [ "$(node scripts/publish-evidence.cjs gate)" = "false" ]; then
+            test ! -e "$RUNNER_TEMP/summary-staged.json"
+          fi
+          test ! -e site/tournament-summary.json
       - name: Compute tournament distributions for local research QA
         shell: bash
         run: |
