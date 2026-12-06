@@ -43,6 +43,21 @@ const server=http.createServer(async(req,res)=>{
   async function damageText(pattern){
    await numeric.waitFor({state:'visible'});assert.match(await numeric.innerText(),pattern);
   }
+  const spot=page.locator('#tournamentSpotlight');
+  await spot.waitFor({state:'visible'});
+  assert.match(await spot.locator('.tournament-card').first().innerText(),/MetaVGC Arena #6/);
+  assert.match(await spot.locator('.tournament-card').first().innerText(),/114 players/);
+  assert.match(await spot.locator('.tournament-card').first().innerText(),/59\.6%/);
+  assert.match(await spot.locator('.tournament-card').nth(1).innerText(),/Friday Fight Night #84/);
+  assert.match(await spot.locator('.tournament-card').nth(1).innerText(),/65\.3%/);
+  assert.equal(await spot.getByRole('link',{name:'Results',exact:true}).first().getAttribute('href'),'https://play.limitlesstcg.com/tournament/6b101d30ada8eea1c94d7699/standings');
+  await spot.locator('summary').click();
+  assert.equal(await spot.locator('.tournament-history-row').count(),7);
+  await page.getByLabel('Battle format',{exact:true}).selectOption('Singles');
+  assert.equal(await spot.isVisible(),false);
+  await page.getByLabel('Battle format',{exact:true}).selectOption('Doubles');
+  assert.equal(await spot.isVisible(),true);
+  console.log('Tournament spotlight browser QA passed: latest/large distinction, source links, exact event share and Doubles isolation.');
   await navigate('damage');
   assert.equal(await page.locator('#lab-calculate').isDisabled(),true);
   assert.equal(await result.isVisible(),false);

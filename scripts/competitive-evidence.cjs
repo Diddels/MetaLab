@@ -9,7 +9,9 @@ const official='https://news.pokemon-home.com/en/page/878.html';
 const kickoffURL='https://play.limitlesstcg.com/tournament/'+KICKOFF+'/details';
 // Explicitly reviewed organizer rules and the provider's completed event list.
 // Other mismatched-format events still require individual review.
+const spotlight=require('../site/tournament-spotlight.js');
 const reviewedEvents=Object.freeze({
+ ...Object.fromEntries(spotlight.events.filter(e=>['6b101d30ada8eea1c94d7699','6b0a89e0e0b5cca158bbf696','6aff0e979c256f7bbd23ff05','6ad7442e8a8383117e3efee1'].includes(e.id)).map(e=>[e.id,{title:e.providerTitle,completed:true,completionURL:'https://play.limitlesstcg.com/tournaments/completed?game=VGC&page='+e.completionPage}])),
  [KICKOFF]:{title:'rvgcregulationmdkickoffcup',completed:false},
  '6b0b8345e0b5cca158bbfe37':{title:'covertcloakchampions1',completed:true},
  '6ac968ba115c12b73a5a00f5':{title:'regmdcrownfightbo3tour93',completed:true},

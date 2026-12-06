@@ -9,6 +9,7 @@ on:
       - 'site/damage-lab.js'
       - 'site/mechanics.js'
       - 'site/index.html'
+      - 'site/tournament-spotlight.js'
       - 'site/competitive-builds.js'
       - 'site/competitive-picker.js'
       - 'scripts/*evidence*.cjs'
