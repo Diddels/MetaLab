@@ -227,6 +227,27 @@ const server=http.createServer(async(req,res)=>{
   await page.setViewportSize({width:390,height:844});
   assert.equal(await pick.first().evaluate(r=>r.scrollWidth<=r.clientWidth+1),true,'Mobile usage row must not overflow');
   console.log('Picker usage browser QA passed: exact form, missing and zero values, source/format changes, search and mobile layout.');
+
+  // Synthetic summary response: test rotation without scraping or real publication.
+  const summaryApi=require('../site/tournament-summary.js');
+  const summaryBody={kind:'metalab-tournament-summary',schemaVersion:1,source:'Limitless',regulation:'M-D',format:'Doubles',retrievedAt:'2026-12-07T00:01:00Z',sourceDigest:'a'.repeat(64),events:[
+   {id:'000000000000000000000002',title:'Synthetic previous tournament',date:'2026-12-05T18:00:00Z',players:180,acceptedTeams:100,referenceTeams:20,usage:[{species:'Rillaboom',count:60},{species:'Sneasler',count:40},{species:'Heatran',count:30}],winningTeam:null},
+   {id:'000000000000000000000003',title:'Synthetic latest tournament',date:'2026-12-06T15:00:00Z',players:130,acceptedTeams:100,referenceTeams:20,usage:[{species:'Rillaboom',count:60},{species:'Heatran',count:55},{species:'Sneasler',count:30}],winningTeam:['Rillaboom','Heatran','Sneasler','Whimsicott','Regidrago','Primarina']}
+  ]};
+  const summary={...summaryBody,contentDigest:await summaryApi.digest(summaryBody)};
+  let summaryRemoved=false;
+  await page.route('**/tournament-summary.json',route=>summaryRemoved?route.fulfill({status:404,body:'Unavailable'}):route.fulfill({json:summary}));
+  await navigate('stats');
+  await page.evaluate(async now=>window.MetaLabTournamentSpotlight.refresh(document.getElementById('tournamentSpotlight'),'Doubles',fetch,now),feedTime+600000);
+  await spot.getByText('Synthetic latest tournament',{exact:true}).first().waitFor();
+  assert.match(await spot.locator('.tournament-card').first().innerText(),/60\.0%/);
+  assert.match(await spot.locator('.tournament-card').first().innerText(),/100 accepted teams/);
+  assert.match(await spot.locator('.tournament-card').nth(1).innerText(),/Synthetic previous tournament/);
+  summaryRemoved=true;
+  await page.evaluate(async now=>window.MetaLabTournamentSpotlight.refresh(document.getElementById('tournamentSpotlight'),'Doubles',fetch,now),feedTime+1200000);
+  assert.match(await spot.locator('.tournament-card').first().innerText(),/MetaVGC Arena #6/);
+  console.log('Automatic spotlight browser QA passed: latest large-event rotation, accepted-team denominator and denied/removed feed fallback.');
+
   await page.setViewportSize({width:390,height:844});
   await navigate('optimizer');
   assert.equal(await page.locator('#view-optimizer').isVisible(),true);
