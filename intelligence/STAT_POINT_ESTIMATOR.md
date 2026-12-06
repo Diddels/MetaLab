@@ -26,7 +26,7 @@ const estimate = estimateStatPoints({
 // estimate.statPointRanges.spe is [20, 32] because a tie at 156 is possible.
 ```
 
-Use `showdown-replay`, `cartridge-replay` or `synthetic` for the source kind. The digest is the SHA-256 of the source bytes supplied by the caller. An optional `expectedSourceDigest` rejects disagreement with a caller-provided digest. Capture anonymous observation IDs as `obs-1`, `obs-2` and so on. The estimator accepts normalized observations in memory and has no access to the original source bytes. `queryDigest` captures the query and search limits.
+Use `showdown-replay`, `cartridge-replay` or `synthetic` for the source kind. The digest is the SHA-256 of the source bytes supplied by the caller. An optional `expectedSourceDigest` rejects disagreement with a caller-provided digest. Capture anonymous observation IDs as `obs-1`, `obs-2` and so on. The estimator accepts normalized observations in memory and has no access to the original source bytes.
 
 The subject may specify canonical nature names and inclusive `statPointRanges` by stat. The default domain includes all 25 nature names and 0–32 points in each stat with at most 66 assigned. Counted candidates are nature-and-allocation pairs. Legality here covers point allocation and active-form eligibility for the format. Registered moves, abilities, items and the rest of the team still need full validation.
 
@@ -56,6 +56,25 @@ The search visits assignments only for points touched by supported constraints. 
 
 A truncated search returns no exact count or marginal ranges. Skipped observations yield a null feasible count unless supported evidence already proves conflict. Completed ranges under partial evidence are outer bounds. Each marginal endpoint is possible somewhere in the searched domain, and endpoints from different stats may be mutually exclusive. Copies of `source`, `domain`, `assumptions`, `observations` and the engine revisions retain the result's provenance.
 
+## Reproduce a recorded estimate
+
+Results with `schemaVersion: 2` carry the executable query in `reproduction.input` and the effective search limits in `reproduction.options`. The query is still input schema 1. It includes the expanded nature and point domains, observed numeric values and units, order conditions, and the explicit hidden-state hypotheses used for damage. An ignored input becomes an unsupported marker with its anonymous ID, original kind and a fixed reason. Skipped values do not affect the search, and arbitrary caller text is excluded from that marker.
+
+The `queryDigest` is the SHA-256 of the UTF-8 JSON encoding of `reproduction` with object keys sorted recursively and array order preserved. To reproduce a result, use the same result schema and the recorded simulator and calculator revisions.
+
+```js
+const assert = require('node:assert/strict');
+const { pins } = require('./dependencies.cjs');
+const { estimateStatPoints } = require('./index.cjs');
+
+assert.equal(saved.engineRevision, pins.showdown.revision);
+assert.equal(saved.calculatorRevision, pins.calc.revision);
+const { input, options } = saved.reproduction;
+assert.deepEqual(estimateStatPoints(input, options), saved);
+```
+
+The original source digest still identifies the source bytes. Reproducing the calculation checks the recorded hypotheses and search, while verifying those hypotheses against a replay requires access to the original source. Earlier estimates containing IDs and digests alone require the original query to reproduce.
+
 ## Validation and remaining work
 
 Run from `intelligence/` with the pinned dependencies available.
@@ -67,7 +86,7 @@ node doubles40/replay-league.cjs
 node doubles40/replay-sample.cjs
 ```
 
-The last command requires the local historical evaluation ledger. The local suite passed 39 tests, including eight estimator regressions. All 16 smoke games, 792 league traces and 856 evaluation sample games reproduced exactly. The smoke games had zero failures and zero draws. Local runs used Node 24.22.3 and the existing verified dependency pins.
+The last command requires the local historical evaluation ledger. The provenance revision adds two regressions to the previously passing 39-test suite. All 16 smoke games, 792 league traces and 856 evaluation sample games reproduced exactly. The smoke games had zero failures and zero draws. Local runs used Node 24.22.3 and the existing verified dependency pins.
 
 Estimator regressions compare counts and ranges with an independent exhaustive oracle, test the 32/66 caps against the team validator, and use actual seeded simulator logs for exact and rounded Dragon Claw damage and exact Earth Power damage through Shuca Berry. They also cover possible ties, Trick Room, conflicting input, ambiguous observations, digest mismatch, nonmutation and a bounded search.
 

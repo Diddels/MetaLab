@@ -3,6 +3,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { createHash } = require('node:crypto');
+const { execFileSync } = require('node:child_process');
 const { estimateStatPoints, FORMAT, validateTeam } = require('../index.cjs');
 const { scenario, teams } = require('./scenario.cjs');
 
@@ -205,6 +206,9 @@ test('matches pinned Earth Power through a known Shuca Berry and supports a know
   const result = estimateStatPoints(query([hit], subject));
   assert.equal(result.status, 'compatible');
   assert.equal(result.feasibleCount, 1);
+  const { input, options } = JSON.parse(JSON.stringify(result.reproduction));
+  assert.deepEqual(input.observations[0], hit);
+  assert.deepEqual(estimateStatPoints(input, options), result);
   assert.equal(estimateStatPoints(query([{ ...hit, context: 'possible-screen' }], subject)).status, 'unsupported');
   assert.equal(estimateStatPoints(query([hit], subject, 'cartridge-replay')).status, 'unsupported');
 });
@@ -220,4 +224,45 @@ test('is deterministic without mutating input or accepting replay identifiers an
   assert.throws(() => estimateStatPoints({ ...input, source: { ...source, digest: 'unknown' } }), /Invalid replay/);
   assert.throws(() => estimateStatPoints({ ...input, source: { ...source, replayURL: 'private' } }), /Invalid replay/);
   assert.throws(() => estimateStatPoints(query([raw(1, 'hp', 183), raw(1, 'spe', 134)])), /duplicate/);
+});
+
+test('a fresh process reproduces a serialized estimate without the caller’s query', () => {
+  const moveOrder = order(156, { id: 'obs-2' });
+  const rejected = order(156, { id: 'obs-3', context: 'arbitrary-private-caller-text' });
+  const original = query([raw(1, 'hp', 183), moveOrder, rejected], { species: 'garchomp' });
+  const result = estimateStatPoints(original, { maxWork: 100, sampleLimit: 2, expectedSourceDigest: source.digest });
+  assert.equal(result.schemaVersion, 2);
+  assert.equal(result.status, 'inconclusive');
+  assert.deepEqual(result.statPointRanges.spe, [20, 32]);
+  assert.deepEqual(result.reproduction.input.observations.slice(0, 2), [raw(1, 'hp', 183), moveOrder]);
+  assert.deepEqual(result.reproduction.input.observations[2], {
+    id: 'obs-3', kind: 'unsupported', originalKind: 'move-order', reason: result.observations.skipped[0].reason
+  });
+  assert.ok(!JSON.stringify(result).includes(rejected.context));
+
+  const serialized = JSON.stringify(result);
+  moveOrder.opponentEffectiveSpeed[0] = 100;
+  assert.equal(JSON.stringify(result), serialized);
+  const rebuilt = execFileSync(process.execPath, ['-e', `
+    const { readFileSync } = require('node:fs');
+    const { estimateStatPoints } = require(process.argv[1]);
+    const { reproduction } = JSON.parse(readFileSync(0, 'utf8'));
+    process.stdout.write(JSON.stringify(estimateStatPoints(reproduction.input, reproduction.options)));
+  `, require.resolve('../index.cjs')], { input: serialized, encoding: 'utf8' });
+  assert.equal(rebuilt, serialized);
+});
+
+test('normalized observation values and effective limits are bound to the query digest', () => {
+  const estimate = estimateStatPoints(query([order(156)]), { maxWork: 1, sampleLimit: 1 });
+  assert.equal(estimate.coverage.truncated, true);
+  const { input, options } = JSON.parse(JSON.stringify(estimate.reproduction));
+  assert.deepEqual(estimateStatPoints(input, options), estimate);
+
+  input.observations[0].opponentEffectiveSpeed = [157, 157];
+  assert.notEqual(estimateStatPoints(input, options).queryDigest, estimate.queryDigest);
+  input.observations[0].opponentEffectiveSpeed = [156, 156];
+  assert.notEqual(estimateStatPoints(input, { ...options, maxWork: 2 }).queryDigest, estimate.queryDigest);
+  assert.throws(() => estimateStatPoints(query([{
+    id: 'obs-1', kind: 'unsupported', reason: 'arbitrary-private-caller-text'
+  }])), /unsupported observation metadata/);
 });

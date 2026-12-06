@@ -4,15 +4,19 @@ const { createHash } = require('node:crypto');
 const { FORMAT } = require('./engine.cjs');
 const { pins } = require('./dependencies.cjs');
 const { STATS, LEVEL, CAP, BUDGET, dex, statValue, integer, pair, record, knownSpecies } = require('./stat-point-rules.cjs');
-const { compileDamage } = require('./stat-point-damage.cjs');
+const { compileDamage, DAMAGE_SKIP } = require('./stat-point-damage.cjs');
 
-const SCHEMA = 1;
+const INPUT_SCHEMA = 1;
+const RESULT_SCHEMA = 2;
 const DEFAULT_WORK_LIMIT = 100_000;
+const MOVE_ORDER_SKIP = 'Unresolved or unsupported move order';
+const CALLER_SKIP = 'Observation marked unsupported by caller';
+const skipReasons = new Set([MOVE_ORDER_SKIP, CALLER_SKIP, ...Object.values(DAMAGE_SKIP)]);
 const observationFields = {
   'raw-stat': ['stat', 'range'],
   'move-order': ['context', 'subjectFirst', 'priorities', 'opponentEffectiveSpeed', 'trickRoom'],
   'incoming-damage': ['context', 'attacker', 'defender', 'move', 'critical', 'before', 'after'],
-  unsupported: []
+  unsupported: ['originalKind', 'reason']
 };
 
 function canonical(value) {
@@ -27,7 +31,10 @@ function compileObservation(observation, species, source) {
   case 'raw-stat': {
     const { stat, range } = observation;
     if (!STATS.includes(stat) || !pair(range, 1, 9999)) throw TypeError('Invalid raw-stat observation');
-    return { stats: [stat], model: 'pinned-unmodified-stat', test: stats => stats[stat] >= range[0] && stats[stat] <= range[1] };
+    return {
+      stats: [stat], model: 'pinned-unmodified-stat', normalized: { stat, range: range.slice() },
+      test: stats => stats[stat] >= range[0] && stats[stat] <= range[1]
+    };
   }
   case 'move-order': {
     const { context, subjectFirst, priorities, opponentEffectiveSpeed, trickRoom } = observation;
@@ -36,17 +43,27 @@ function compileObservation(observation, species, source) {
         !integer(priorities[0], -7, 5) || priorities[0] !== priorities[1] ||
         !pair(opponentEffectiveSpeed, 1, 9999) ||
         typeof subjectFirst !== 'boolean' || typeof trickRoom !== 'boolean') {
-      return { reason: 'Unresolved or unsupported move order' };
+      return { reason: MOVE_ORDER_SKIP };
     }
     const faster = subjectFirst !== trickRoom;
     return {
       stats: ['spe'],
       model: trickRoom ? 'unmodified-subject-speed-trick-room' : 'unmodified-subject-speed',
+      normalized: {
+        context, subjectFirst, priorities: priorities.slice(),
+        opponentEffectiveSpeed: opponentEffectiveSpeed.slice(), trickRoom
+      },
       test: stats => faster ? stats.spe >= opponentEffectiveSpeed[0] : stats.spe <= opponentEffectiveSpeed[1]
     };
   }
   case 'incoming-damage': return compileDamage(observation, species, source.kind);
-  default: return { reason: 'Observation marked unsupported by caller' };
+  default: {
+    const { originalKind, reason } = observation;
+    if ((originalKind !== undefined &&
+        (typeof originalKind !== 'string' || !Object.hasOwn(observationFields, originalKind))) ||
+        (reason !== undefined && !skipReasons.has(reason))) throw TypeError('Invalid unsupported observation metadata');
+    return { reason: reason ?? CALLER_SKIP };
+  }
   }
 }
 
@@ -67,7 +84,7 @@ function budgetTable(stats, ranges) {
 
 function estimateStatPoints(input, options = {}) {
   if (!record(input, ['schemaVersion', 'source', 'format', 'subject', 'observations']) ||
-      input.schemaVersion !== SCHEMA || ![FORMAT, FORMAT + 'bo3'].includes(input.format) ||
+      input.schemaVersion !== INPUT_SCHEMA || ![FORMAT, FORMAT + 'bo3'].includes(input.format) ||
       !record(input.source, ['kind', 'digest']) ||
       !['showdown-replay', 'cartridge-replay', 'synthetic'].includes(input.source.kind) ||
       typeof input.source.digest !== 'string' || !/^[a-f0-9]{64}$/.test(input.source.digest) ||
@@ -98,17 +115,25 @@ function estimateStatPoints(input, options = {}) {
 
   const observed = [];
   const skipped = [];
+  const normalizedObservations = [];
   const ids = new Set();
   for (const observation of input.observations) {
-    const fields = observation && Object.hasOwn(observationFields, observation.kind) && observationFields[observation.kind];
+    const fields = observation && typeof observation.kind === 'string' &&
+      Object.hasOwn(observationFields, observation.kind) && observationFields[observation.kind];
     if (!fields || !record(observation, ['id', 'kind', ...fields]) ||
         typeof observation.id !== 'string' || !/^obs-[1-9][0-9]{0,5}$/.test(observation.id) || ids.has(observation.id)) {
       throw TypeError('Invalid or duplicate observation identity');
     }
     ids.add(observation.id);
+    const { id, kind } = observation;
     const constraint = compileObservation(observation, species, input.source);
-    if (constraint.reason) skipped.push({ id: observation.id, reason: constraint.reason });
-    else observed.push({ id: observation.id, ...constraint });
+    if (constraint.reason) {
+      skipped.push({ id, reason: constraint.reason });
+      normalizedObservations.push({ id, kind: 'unsupported', originalKind: observation.originalKind ?? kind, reason: constraint.reason });
+    } else {
+      observed.push({ id, ...constraint });
+      normalizedObservations.push({ id, kind, ...constraint.normalized });
+    }
   }
 
   const projected = STATS.filter(stat => observed.some(rule => rule.stats.includes(stat)));
@@ -193,9 +218,17 @@ function estimateStatPoints(input, options = {}) {
   else if (complete && !skipped.length) status = 'compatible';
   const exact = complete && !skipped.length;
   const source = { kind: input.source.kind, digest: input.source.digest };
-  const queryDigest = createHash('sha256').update(JSON.stringify(canonical({ input, maxWork, sampleLimit }))).digest('hex');
+  const reproduction = {
+    input: {
+      schemaVersion: INPUT_SCHEMA, source: { ...source }, format: input.format,
+      subject: { species: species.name, level: LEVEL, natures: natures.slice(), statPointRanges: structuredClone(ranges) },
+      observations: normalizedObservations
+    },
+    options: { maxWork, sampleLimit }
+  };
+  const queryDigest = createHash('sha256').update(JSON.stringify(canonical(reproduction))).digest('hex');
   return {
-    schemaVersion: SCHEMA, kind: 'metalab-stat-point-estimate', status, source, queryDigest,
+    schemaVersion: RESULT_SCHEMA, kind: 'metalab-stat-point-estimate', status, source, queryDigest, reproduction,
     engineRevision: pins.showdown.revision, calculatorRevision: pins.calc.revision,
     domain: { format: input.format, species: species.name, natures, statPointRanges: ranges, level: LEVEL, budget: BUDGET },
     observations: { used: observed.map(rule => rule.id), skipped },

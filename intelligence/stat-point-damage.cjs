@@ -7,6 +7,13 @@ const moves = new Map([['dragonclaw', 'def'], ['earthpower', 'spd']]);
 const abilities = new Set(['roughskin', 'pressure', 'flashfire', 'dragonsmaw', 'clearbody', 'cursedbody', 'armortail']);
 const attackerItems = new Set(['', 'softsand', 'choiceband', 'choicespecs', 'lifeorb']);
 const defenderItems = new Set(['', 'assaultvest', 'shucaberry']);
+const DAMAGE_SKIP = Object.freeze({
+  context: 'Unsupported damage context or source',
+  hypotheses: 'Unresolved or unsupported damage hypotheses',
+  form: 'Unsupported attacker or active form',
+  hp: 'Unsupported HP scale for this source',
+  attackerStat: 'Calculator and simulator disagree on attacker stat'
+});
 
 function hpObservation(value, sourceKind) {
   if (!record(value, ['unit', 'value', 'max'])) throw TypeError('Expected normalized HP observation');
@@ -48,15 +55,15 @@ function normalizedPoints(points) {
 function compileDamage(observation, subject, sourceKind) {
   const { context, attacker, defender, move, critical, before, after } = observation;
   if (context !== 'verified-neutral-single-hit' || sourceKind === 'cartridge-replay') {
-    return { reason: 'Unsupported damage context or source' };
+    return { reason: DAMAGE_SKIP.context };
   }
   if (!record(attacker, ['species', 'nature', 'item', 'ability', 'statPoints']) ||
       !record(defender, ['item', 'ability']) || typeof move !== 'string' || typeof critical !== 'boolean') {
-    return { reason: 'Unresolved or unsupported damage hypotheses' };
+    return { reason: DAMAGE_SKIP.hypotheses };
   }
   const attackSpecies = knownSpecies(attacker.species);
   if (!attackSpecies || attackSpecies.battleOnly || subject.battleOnly) {
-    return { reason: 'Unsupported attacker or active form' };
+    return { reason: DAMAGE_SKIP.form };
   }
   const attackNature = typeof attacker.nature === 'string' && dex.natures.get(attacker.nature);
   const attackAbility = knownAbility(attacker.ability, attackSpecies);
@@ -67,10 +74,10 @@ function compileDamage(observation, subject, sourceKind) {
   const defense = moves.get(attackMove.id);
   if (!attackNature?.exists || !attackAbility || !defendAbility || !attackItem || !defendItem ||
       !defense || !normalizedPoints(attacker.statPoints)) {
-    return { reason: 'Unresolved or unsupported damage hypotheses' };
+    return { reason: DAMAGE_SKIP.hypotheses };
   }
   if (!hpObservation(before, sourceKind) || !hpObservation(after, sourceKind)) {
-    return { reason: 'Unsupported HP scale for this source' };
+    return { reason: DAMAGE_SKIP.hp };
   }
   if (before.value === 0) throw TypeError('Expected a living target before damage');
 
@@ -84,7 +91,7 @@ function compileDamage(observation, subject, sourceKind) {
   });
   const offense = defense === 'def' ? 'atk' : 'spa';
   if (source.rawStats[offense] !== statValue(attackSpecies, attackNature.name, offense, attacker.statPoints[offense])) {
-    return { reason: 'Calculator and simulator disagree on attacker stat' };
+    return { reason: DAMAGE_SKIP.attackerStat };
   }
   const rolls = new Map();
   function test(stats, points, nature) {
@@ -109,7 +116,18 @@ function compileDamage(observation, subject, sourceKind) {
     return rolls.get(combatDefense).some(loss => loss > 0 &&
       Math.max(0, start[0] - loss) <= end[1] && Math.max(0, start[1] - loss) >= end[0]);
   }
-  return { stats: ['hp', defense], model: 'calculator-neutral-single-hit', test };
+  const hp = reading => reading.unit === 'exact' ?
+    { unit: reading.unit, value: reading.value, max: reading.max } :
+    { unit: reading.unit, value: reading.value };
+  const normalized = {
+    context, move: attackMove.name, critical, before: hp(before), after: hp(after),
+    attacker: {
+      species: attackSpecies.name, nature: attackNature.name, ability: attackAbility.name, item: attackItem.name,
+      statPoints: Object.fromEntries(STATS.map(stat => [stat, attacker.statPoints[stat]]))
+    },
+    defender: { ability: defendAbility.name, item: defendItem.name }
+  };
+  return { stats: ['hp', defense], model: 'calculator-neutral-single-hit', normalized, test };
 }
 
-module.exports = { compileDamage };
+module.exports = { compileDamage, DAMAGE_SKIP };
