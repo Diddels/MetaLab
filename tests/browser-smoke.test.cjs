@@ -180,6 +180,37 @@ const server=http.createServer(async(req,res)=>{
   const built=await page.evaluate(()=>current().team[0]);
   assert.equal(built.item,'Assault Vest');assert.equal(built.move4,'U-turn');
   assert.match(built.notes,/SP assumption: estimated/);
+
+  // Beta only: the existing wizard remains unchanged until the optional panel opens.
+  const beta=page.locator('.benchmark-beta');
+  assert.equal(await beta.getAttribute('open'),null);
+  const betaBefore=await page.evaluate(()=>JSON.stringify(current().team));
+  await beta.locator('summary').click();
+  await beta.getByLabel('Benchmark opponent',{exact:true}).selectOption('Heatran-Mega');
+  await beta.getByLabel('Benchmark your attack',{exact:true}).selectOption('Wood Hammer');
+  await beta.getByLabel('Benchmark opponent attack',{exact:true}).selectOption('Heat Wave');
+  await beta.getByRole('button',{name:'Compare matchup',exact:true}).click();
+  assert.match(await beta.innerText(),/Hypothetical opponent/);
+  assert.match(await beta.innerText(),/Outgoing damage/);
+  assert.match(await beta.innerText(),/Incoming damage/);
+  assert.match(await beta.innerText(),/Speed/);
+  assert.equal(await beta.locator('.benchmark-beta-tile').count(),3);
+  assert.equal(await page.evaluate(()=>JSON.stringify(current().team)),betaBefore);
+  await page.screenshot({path:'benchmark-beta-desktop.png',fullPage:true});
+  await page.setViewportSize({width:390,height:844});
+  await beta.scrollIntoViewIfNeeded();
+  await page.screenshot({path:'benchmark-beta-mobile.png',fullPage:true});
+  await page.setViewportSize({width:1280,height:900});
+  await beta.getByRole('button',{name:'Optimize survival',exact:true}).click();
+  assert.equal(await page.locator('#view-optimizer').isVisible(),true);
+  assert.equal(await cards.d.locator('.lab-species select').inputValue(),'Rillaboom');
+  assert.equal(await cards.a.locator('.lab-species select').inputValue(),'Heatran-Mega');
+  assert.equal(await move.inputValue(),'Heat Wave');
+  assert.equal(await result.isVisible(),false);
+  assert.equal(await page.evaluate(()=>JSON.stringify(current().team)),betaBefore);
+  await navigate('building');
+  console.log('Competitive Benchmarks beta QA passed: optional panel, explicit scenario, read-only calculation, mobile preview and optimizer transfer.');
+
   await page.evaluate(saved=>{current().team=JSON.parse(saved);save();renderTeam();},teamBefore);
   console.log('Competitive picker browser QA passed: explicit local import, manual and estimated SP, three tools and no unapproved team edits.');
   // New browser session exercises automatic delivery from a synthetic same-origin feed.

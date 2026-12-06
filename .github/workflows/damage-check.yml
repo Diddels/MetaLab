@@ -45,3 +45,13 @@ jobs:
           path: browser-qa-failure.png
           if-no-files-found: ignore
           retention-days: 7
+      - name: Save optional benchmark beta preview
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: competitive-benchmarks-beta-preview
+          path: |
+            benchmark-beta-desktop.png
+            benchmark-beta-mobile.png
+          if-no-files-found: ignore
+          retention-days: 7
