@@ -25,7 +25,7 @@ async function prepare(shared,report,c,now=Date.now(),required=Object.keys(revie
  for(const e of shared.events.filter(e=>e.final)){
   const rows=builds.filter(r=>r.eventId===e.id);
   if(!rows.length)throw Error('No accepted builds for final event '+e.id);
-  events.push({id:e.id,acceptedTeams:new Set(rows.map(r=>r.row)).size,referenceTeams:new Set(rows.filter(r=>r.recommended).map(r=>r.row)).size});
+  events.push({id:e.id,title:e.title,date:e.date,reportedPlayers:e.coverage?.reportedPlayers??null,acceptedTeams:new Set(rows.map(r=>r.row)).size,referenceTeams:new Set(rows.filter(r=>r.recommended).map(r=>r.row)).size});
  }
  const body={kind:feedKind,schemaVersion:1,source:'Limitless',regulation:'M-D',format:'Doubles',engineRevision:PIN,sourceDigest:shared.contentDigest,retrievedAt:shared.retrievedAt,events,builds};
  const feed={...body,contentDigest:digest(body)};
@@ -65,6 +65,17 @@ async function stage(policy,cache,target,c,now=Date.now()){
  await loadFeed(feed,c,now);atomic(target,feed);
  return {status:'available',retrievedAt:feed.retrievedAt,builds:feed.builds.length};
 }
+async function stageSummary(policy,feedPath,target,c,now=Date.now()){
+ fs.rmSync(target,{force:true});
+ if(!gate(policy,now))return {status:'disabled'};
+ if(!fs.existsSync(feedPath))return {status:'unavailable'};
+ const feed=read(feedPath);
+ await loadFeed(feed,c,now);
+ const api=require('../site/tournament-summary.js');
+ const summary=await api.fromFeed(feed);
+ await api.load(summary,now);
+ atomic(target,summary);return {status:'available',events:summary.events.length,retrievedAt:summary.retrievedAt};
+}
 async function main(){
  const [cmd,...args]=process.argv.slice(2),policy=read(POLICY);
  if(cmd==='gate'){console.log(gate(policy));return;}
@@ -79,11 +90,15 @@ async function main(){
   const feed=await promote(policy,read(shared),read(validation),cache,c);
   console.log('Promoted validated feed:',feed.builds.length);return;
  }
+ if(cmd==='stage-summary'){
+  const [feed,target]=args;if(!target)throw Error('Expected feed and summary output paths.');
+  console.log('Tournament spotlight delivery:',JSON.stringify(await stageSummary(policy,feed,target,c)));return;
+ }
  if(cmd==='stage'){
   const [cache,target]=args;if(!target)throw Error('Expected cache and site output paths.');
   console.log('Competitive delivery:',JSON.stringify(await stage(policy,cache,target,c)));return;
  }
- throw Error('Expected gate, prepare, promote or stage.');
+ throw Error('Expected gate, prepare, promote, stage or stage-summary.');
 }
 if(require.main===module)main().catch(e=>{console.error(e.message);process.exitCode=1;});
-module.exports={gate,prepare,noRegression,promote,stage};
+module.exports={gate,prepare,noRegression,promote,stage,stageSummary};
