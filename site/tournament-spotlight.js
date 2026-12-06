@@ -21,30 +21,56 @@ function featured(rows=events){
  const sorted=rows.slice().sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)||b.players-a.players||a.id.localeCompare(b.id));
  return {latest:sorted.find(e=>e.players>=100)||sorted[0]||null,largest:sorted.slice().sort((a,b)=>b.players-a.players||Date.parse(b.date)-Date.parse(a.date))[0]||null,all:sorted};
 }
+let live=null,lastAttempt=-Infinity,inFlight=false,unavailable=false;
+function displayEvents(summary){
+ if(!summary)return events;
+ const curated=new Map(events.map(e=>[e.id,e]));
+ return summary.events.map(e=>{
+  const old=curated.get(e.id),matches=old&&Date.parse(old.date)===Date.parse(e.date)&&old.players===e.players;
+  return {id:e.id,title:matches?old.title:e.title,date:e.date,players:e.players,acceptedTeams:e.acceptedTeams,referenceTeams:e.referenceTeams,usage:e.usage.map(u=>[u.species,u.count]),denominator:e.acceptedTeams,winningTeam:e.winningTeam,winner:matches?old.winner:null,record:matches?old.record:null,structure:matches?old.structure:null,live:true};
+ });
+}
+async function refresh(root,format,fetcher=globalThis.fetch,now=Date.now()){
+ if(format!=='Doubles'||inFlight||now-lastAttempt<300000||!globalThis.MetaLabTournamentSummary)return;
+ if(now<Date.parse('2026-12-06T23:00:00Z')||now>=Date.parse('2027-01-06T02:00:00Z'))return;
+ lastAttempt=now;inFlight=true;
+ try{
+  const response=await fetcher('./tournament-summary.json',{cache:'no-store',signal:AbortSignal.timeout(10000)});
+  if(response.status===404||response.status===410||response.status===403){live=null;unavailable=false;return;}
+  if(!response.ok)throw Error('Refresh unavailable');
+  const next=await globalThis.MetaLabTournamentSummary.load(await response.json(),now);
+  if(live&&Date.parse(next.retrievedAt)<Date.parse(live.retrievedAt))throw Error('Older summary');
+  live=next;unavailable=false;
+ }catch{unavailable=!!live;}
+ finally{inFlight=false;if(!root.hidden)render(root,'Doubles');}
+}
 function render(root,format){
  root.hidden=format!=='Doubles';root.replaceChildren();if(root.hidden)return;
  const el=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt!=null)n.textContent=txt;if(cls)n.className=cls;return n;};
  const link=(e,tab,label)=>{const a=el('a',label);a.href=url(e,tab);a.target='_blank';a.rel='noopener noreferrer';return a;};
  const date=e=>new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeZone:'Europe/Amsterdam'}).format(new Date(e.date));
- const {latest,largest,all}=featured();
- root.append(el('div','COMPETITIVE SPOTLIGHT','eyebrow'),el('h2','Recent M-D tournaments'),el('small','Reviewed community events · as of '+reviewedAt+' · 100+ players defines a large event here.'));
+ const active=Date.now()<Date.parse('2027-01-06T02:00:00Z')?live:null;
+ const {latest,largest,all}=featured(displayEvents(active));
+ root.append(el('div','COMPETITIVE SPOTLIGHT','eyebrow'),el('h2','Recent M-D tournaments'),el('small',(active?'Validated snapshot · '+active.retrievedAt+(unavailable?' · Refresh unavailable; last checked snapshot':''):'Curated reviewed events · as of '+reviewedAt)+' · 100+ players defines a large event here.'));
  if(!latest)return;
  function card(e,label){
   const box=el('div',null,'tournament-card');
-  box.append(el('div',label,'eyebrow'),el('h3',e.title),el('p',date(e)+' · '+e.players+' players · M-D Doubles'));
-  const result=el('div',null,'tournament-result');result.append(el('small','WINNER'),el('strong',e.winner+(e.record?' · '+e.record:'')));box.append(result);
+  box.append(el('div',label,'eyebrow'),el('h3',e.title),el('p',date(e)+' · '+(e.players===null?e.acceptedTeams+' accepted teams':e.players+' players')+' · M-D Doubles'));
+  if(e.winner||e.winningTeam){const result=el('div',null,'tournament-result');result.append(el('small',e.winner?'WINNER':'WINNING TEAM'));if(e.winner)result.append(el('strong',e.winner+(e.record?' · '+e.record:'')));if(e.winningTeam)result.append(el('small',e.winningTeam.join(' · ')));box.append(result);}
   if(e.structure)box.append(el('small',e.structure));
   if(e.usage.length){
-   box.append(el('h4','Most registered Pokémon'));
-   for(const [name,count] of e.usage){const row=el('div',null,'tournament-usage-row'),bar=el('span',null,'tournament-usage-bar'),fill=el('i');fill.style.width=(100*count/e.players)+'%';bar.append(fill);row.append(el('span',name),bar,el('strong',(100*count/e.players).toFixed(1)+'%'));box.append(row);}
-   box.append(el('small','Share of '+e.players+' entrants in this event, not ladder usage.'));
+   box.append(el('h4',e.live?'Most used in accepted teams':'Most registered Pokémon'));
+   const denominator=e.denominator??e.players;
+   for(const [name,count] of e.usage){const row=el('div',null,'tournament-usage-row'),bar=el('span',null,'tournament-usage-bar'),fill=el('i');fill.style.width=(100*count/denominator)+'%';bar.append(fill);row.append(el('span',name),bar,el('strong',(100*count/denominator).toFixed(1)+'%'));box.append(row);}
+   box.append(el('small','Share of '+denominator+(e.live?' accepted teams (not all entrants)':' entrants in this event')+', not ladder usage.'));
   }
   const links=el('div',null,'tournament-links');links.append(link(e,'details','Event details'),link(e,'standings','Results'),link(e,'metagame','Metagame'));for(const [key,label] of [['zone','Pokémon Zone'],['base','PokéBase']]){const href=sourcePages[e.id]?.[key];if(href){const a=el('a',label);a.href=href;a.target='_blank';a.rel='noopener noreferrer';links.append(a);}}box.append(links);return box;
  }
  root.append(card(latest,'LATEST REVIEWED LARGE EVENT'));
- if(largest.id!==latest.id)root.append(card(largest,'LARGEST REVIEWED EVENT'));
+ const second=active?(all.find(e=>e.id!==latest.id&&e.players>=100)||all.find(e=>e.id!==latest.id)):largest;
+ if(second&&second.id!==latest.id)root.append(card(second,active?'PREVIOUS REVIEWED LARGE EVENT':'LARGEST REVIEWED EVENT'));
  const more=el('details');more.append(el('summary','Browse reviewed tournament history ('+all.length+')'));
- for(const e of all){const row=el('div',null,'tournament-history-row');row.append(link(e,'details',e.title),el('small',date(e)+' · '+e.players+' players'));more.append(row);}root.append(more,el('small','Sources: Limitless Play, Pokémon Zone and PokéBase. Curated snapshot; not a claim of exhaustive coverage. Team-sheet ingestion and publication are separately validated.'));
+ for(const e of all){const row=el('div',null,'tournament-history-row');row.append(link(e,'details',e.title),el('small',date(e)+' · '+(e.players===null?e.acceptedTeams+' accepted teams':e.players+' players')));more.append(row);}root.append(more,el('small',active?'Source: validated Limitless evidence. Usage is measured only among accepted sheets.':'Sources: Limitless Play, Pokémon Zone and PokéBase. Curated snapshot; not a claim of exhaustive coverage. Team-sheet ingestion and publication are separately validated.'));
 }
-return {events,reviewedAt,featured,render};
+return {events,reviewedAt,featured,displayEvents,render,refresh};
 });
