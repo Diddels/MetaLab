@@ -55,6 +55,67 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      # Competitive evidence is independent of the existing ranking board.
+      # Never publish or restore provider data unless the reviewed policy allows it.
+      - name: Check competitive publication policy
+        id: competitive-policy
+        run: |
+          rm -f site/competitive-feed.json
+          echo "enabled=$(node scripts/publish-evidence.cjs gate)" >> "$GITHUB_OUTPUT"
+      - name: Restore last validated competitive feed
+        if: steps.competitive-policy.outputs.enabled == 'true'
+        uses: actions/cache/restore@v4
+        continue-on-error: true
+        with:
+          path: .competitive-cache/feed.json
+          key: metalab-competitive-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: metalab-competitive-v1-
+      - name: Check out pinned research validator
+        if: steps.competitive-policy.outputs.enabled == 'true'
+        id: competitive-validator
+        uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          ref: 091a4629d4c1cbb4948b1082bf451ed25b0eca18
+          path: .research-validator
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        if: steps.competitive-policy.outputs.enabled == 'true' && steps.competitive-validator.outcome == 'success'
+        id: competitive-node
+        continue-on-error: true
+        with:
+          node-version: '24.22.3'
+      - name: Refresh and validate competitive evidence
+        if: steps.competitive-policy.outputs.enabled == 'true' && steps.competitive-validator.outcome == 'success' && steps.competitive-node.outcome == 'success'
+        id: competitive-refresh
+        continue-on-error: true
+        timeout-minutes: 8
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd .research-validator/intelligence && npm run setup)
+          node tests/competitive-evidence.test.cjs
+          node scripts/collect-evidence.cjs --out="$RUNNER_TEMP/competitive-evidence"
+          shopt -s nullglob
+          snapshots=("$RUNNER_TEMP"/competitive-evidence/*-shared.json)
+          test "${#snapshots[@]}" -eq 1
+          node scripts/validate-evidence.cjs "${snapshots[0]}" .research-validator
+          node scripts/publish-evidence.cjs promote "${snapshots[0]}" "${snapshots[0]%-shared.json}-validation.json" .competitive-cache/feed.json
+      - name: Stage permitted last-known-good competitive feed
+        id: competitive-stage
+        continue-on-error: true
+        run: node scripts/publish-evidence.cjs stage .competitive-cache/feed.json site/competitive-feed.json
+      - name: Cache successfully promoted competitive feed
+        if: steps.competitive-refresh.outcome == 'success' && steps.competitive-stage.outcome == 'success' && hashFiles('site/competitive-feed.json') != ''
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: .competitive-cache/feed.json
+          key: metalab-competitive-v1-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: actions/setup-node@v4
+        if: steps.competitive-policy.outputs.enabled == 'true'
+        with:
+          node-version: '22'
       - name: Build and verify Champions damage engine
         run: bash build_damage_engine.sh || { rm -rf site/vendor; echo "::warning::Damage engine unavailable; publishing the remaining builder."; }
       - uses: actions/configure-pages@v5
