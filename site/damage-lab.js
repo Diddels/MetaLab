@@ -15,7 +15,7 @@ function calcBuild(name,role=''){
  const f=exactForm(name);const p={...blank(),name:f?.name||name,hp:100,status:'',stages:[0,0,0,0,0],abilityOn:false,sourceSlot:-1,role};
  const bs=baseStats(p.name);
  if(!role)role=bs&&bs[1]>=bs[3]?'physical':'special';
- p.role=role;const preset=ROLE_SPREADS.find(x=>x.role===role);if(preset)p.sp=preset.points.join(' / ');
+ p.role=role;p.buildOrigin='Editable role-template starting point; default ability, nature and moves are assumptions, not an observed tournament build.';const preset=ROLE_SPREADS.find(x=>x.role===role);if(preset)p.sp=preset.points.join(' / ');
  p.nature=natureSuggestions(p)[0]||'Hardy';p.ability=defaultAbility(p.name);
  if(!p.ability)p.ability=abilityOptions(p.name)[0]||'';
  if(f?.stone)p.item=f.stone;
@@ -26,14 +26,14 @@ function calcBuild(name,role=''){
  return p;
 }
 function fromTeam(i){
- const p=current().team[i];return sanitizeCalcMoves({...copy(p),hp:100,status:'',stages:[0,0,0,0,0],abilityOn:false,sourceSlot:i,sourceName:p.name,sourceFormat:state.format});
+ const p=current().team[i];return sanitizeCalcMoves({...copy(p),hp:100,status:'',stages:[0,0,0,0,0],abilityOn:false,sourceSlot:i,sourceName:p.name,sourceFormat:state.format,sourceBuild:JSON.stringify(p),buildOrigin:'Copy of your saved team build; blank Stat Points calculate as zero, unspecified nature as neutral. Review incomplete fields.'});
 }
 function loadHistory(p){
- const q=calcBuild(p.name,p.role),items=historicalItems(p.name,'Doubles'),moves=historicalMoves(p.name,'Doubles');
+ const q=calcBuild(p.name,p.role),items=historicalItems(p.name,state.format),moves=historicalMoves(p.name,state.format);
  if(!exactForm(p.name)?.stone){const r=items.find(([n])=>!ALL_MEGA_STONES.includes(n));if(r)q.item=r[0];}
  const selected=moves.filter(([n])=>q.item!=='Assault Vest'||moveInfo(n)?.category!=='status').slice(0,4);
  if(selected.length){MOVE_FIELDS.forEach(k=>q[k]='');selected.forEach(([n],i)=>q[MOVE_FIELDS[i]]=n);}
- q.sourceSlot=-1;return sanitizeCalcMoves(q);
+ q.sourceSlot=-1;q.buildOrigin='Historical '+state.format.toLowerCase()+' choices combined with a role template; not an observed joint M-D set.';return sanitizeCalcMoves(q);
 }
 function emptyCombatant(){return {...blank(),name:'',hp:100,status:'',stages:[0,0,0,0,0],abilityOn:false,sourceSlot:-1};}
 function fresh(){
@@ -73,7 +73,7 @@ function combatant(key,title){
  const team=current().team.map((x,i)=>[String(i),x.name?'Slot '+(i+1)+' · '+displayName(x.name):'']).filter(x=>x[1]);
  card.append(selectControl('Load from my team',[['','Choose a team member…'],...team],p.sourceSlot>=0?String(p.sourceSlot):'',v=>{if(v!=='')change(fromTeam(Number(v)));}));
  if(!p.name){card.append(el('p','Pick a Pokémon or load one from your team.','lab-placeholder'));return card;}
- const quick=el('div',undefined,'lab-build-summary');quick.dataset.combatant=key;quick.append(el('strong',(p.nature||'Neutral')+' · '+(p.item||'No item')),el('small',spreadSummary(parseSP(p.sp||'')||[0,0,0,0,0,0])||'0 Stat Points'));card.append(quick);
+ const quick=el('div',undefined,'lab-build-summary');quick.dataset.combatant=key;quick.append(el('strong',(p.nature||'Neutral')+' · '+(p.item||'No item')),el('small',spreadSummary(parseSP(p.sp||'')||[0,0,0,0,0,0])||'0 Stat Points'));card.append(quick);if(p.buildOrigin)card.append(el('small',p.buildOrigin,'muted'));
  const advanced=el('details',undefined,'lab-advanced');advanced.append(el('summary','Advanced build settings'));const h=btn('Load historical choices',()=>change(loadHistory(p)));advanced.append(h,el('small','Historical choices + role template; not a verified complete M-D set.'));
  const g=el('div',undefined,'lab-grid');
  const ability=exactForm(p.name)?.stone?megaAbilities(p.name):abilityOptions(p.name);
@@ -201,7 +201,7 @@ function solutionPanel(root,sol,key){
  root.append(el('div',sol.summary,'lab-speed'),el('p',spreadSummary(parseSP(sol.q.sp))+' · '+(sol.q.item||'No item')+' · '+(sol.q.nature||'Neutral')));
  if(sol.r)root.append(el('p',sol.r.summary+' · Speed '+sol.r.speedA+' / '+sol.r.speedD));
  root.append(btn('Test in damage calculator',()=>{lab[key]=copy(sol.q);switchTool('quick',true);},'primary'));
- const original=current().team[sol.q.sourceSlot];if(sol.q.sourceFormat===state.format&&original?.name===sol.q.sourceName&&original.name===sol.q.name)root.append(btn('Take me there · apply to team',()=>applyTeamChange(sol.q.sourceSlot,{sp:sol.q.sp,nature:sol.q.nature,item:sol.q.item},'Calculator benchmark'),'primary'));
+ const original=current().team[sol.q.sourceSlot];if(sol.q.sourceFormat===state.format&&original?.name===sol.q.sourceName&&original.name===sol.q.name&&JSON.stringify(original)===sol.q.sourceBuild)root.append(btn('Take me there · apply to team',()=>{if(JSON.stringify(current().team[sol.q.sourceSlot])!==sol.q.sourceBuild){root.append(el('p','Team build changed; reload it and calculate again.','notice'));return;}applyTeamChange(sol.q.sourceSlot,{sp:sol.q.sp,nature:sol.q.nature,item:sol.q.item},'Calculator benchmark');},'primary'));
 }
 function itemSearch(){
  const q=lab.d,items=[...new Set([q.item,'',...recommendItems({...q,itemGoal:'survive',threatType:moveInfo(lab.move)?.type,threatClass:moveInfo(lab.move)?.category},[], '',lab.battle.format).map(r=>r.item)])].filter(n=>!n||availableItems(q.name).includes(n));

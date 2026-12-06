@@ -96,7 +96,10 @@ def limitless(now):
 def run(now):
     season=season_at(now); path=ROOT/'site'/'data.json'; old={}
     if path.exists():
-        try: old=json.loads(path.read_text(encoding='utf8')).get('sources',{})
+        try:
+            cached=json.loads(path.read_text(encoding='utf8'))
+            if cached.get('regulation')=='M-D' and cached.get('season')==season and isinstance(cached.get('sources'),dict):
+                old=cached['sources']
         except Exception: pass
     sources={}; jobs={'cbd-Doubles':lambda:cbd('Doubles',season),'cbd-Singles':lambda:cbd('Singles',season),'metaroll-Doubles':lambda:metaroll(season),'smogon-Doubles':lambda:smogon('Doubles',now),'smogon-Singles':lambda:smogon('Singles',now),'limitless-Doubles':lambda:limitless(now)}
     for key,fn in jobs.items():

@@ -43,6 +43,9 @@ const server=http.createServer(async(req,res)=>{
   async function damageText(pattern){
    await numeric.waitFor({state:'visible'});assert.match(await numeric.innerText(),pattern);
   }
+  assert.equal(await page.locator('#rankColumnLabel').innerText(),'Order');
+  assert.match(await page.locator('#statsRangeNote').innerText(),/not verified ranks/);
+  assert.equal(await page.locator('#rankings .stats-usage').first().innerText(),'—');
   const spot=page.locator('#tournamentSpotlight');
   await spot.waitFor({state:'visible'});
   assert.match(await spot.locator('.tournament-card').first().innerText(),/MetaVGC Arena #6/);
@@ -67,6 +70,7 @@ const server=http.createServer(async(req,res)=>{
   await cards.d.locator('.lab-species select').selectOption('Clefable-Mega');
   assert.equal(await cards.a.locator('.lab-species select').inputValue(),'Aerodactyl');
   assert.equal(await cards.d.locator('.lab-species select').inputValue(),'Clefable-Mega');
+  assert.match(await cards.a.innerText(),/role-template starting point/);
   assert.equal(errors.length,0,errors.join('\n'));
   assert.equal(await cards.a.getByRole('combobox',{name:'Ability',exact:true}).count(),1,'Ability must have a unique accessible name');
   await select('a','Ability','Pressure');
@@ -98,6 +102,25 @@ const server=http.createServer(async(req,res)=>{
   assert.equal(await result.isVisible(),false);
   assert.equal(await page.locator('#lab-calculate').isDisabled(),true);
 
+  // A stale optimizer recommendation must not overwrite edits made after loading a team slot.
+  await page.evaluate(()=>{current().team[0]={...blank(),name:'Clefable-Mega',item:'Clefablite',ability:'Magic Guard',nature:'Modest',sp:'32 / 0 / 0 / 32 / 0 / 2'};save();});
+  await navigate('optimizer');
+  await select('d','Load from my team','0');
+  await cards.a.locator('.lab-species select').selectOption('Aerodactyl');
+  await select('a','Ability','Pressure');
+  await select('a','Nature','Jolly');
+  await points('a',[2,32,0,0,0,32]);
+  await move.selectOption('Rock Slide');
+  await page.locator('#lab-calculate').click();
+  const applyStale=page.getByRole('button',{name:'Take me there · apply to team',exact:true});
+  await applyStale.waitFor();
+  await page.evaluate(()=>{current().team[0].nature='Bold';save();});
+  await applyStale.click();
+  assert.match(await result.innerText(),/Team build changed; reload it/);
+  assert.equal(await page.evaluate(()=>current().team[0].nature),'Bold');
+  await page.evaluate(saved=>{current().team=JSON.parse(saved);save();renderTeam();},teamBefore);
+  await navigate('damage');
+  console.log('V0.5 team apply guard QA passed: no stale optimizer overwrite.');
   // Synthetic UI fixture: normalized legal-looking distinct sets; stubbed
   // legality here tests browser import only, never competitive performance.
   const {loadCatalogue}=require('../scripts/evidence-catalogue.cjs');
@@ -212,7 +235,10 @@ const server=http.createServer(async(req,res)=>{
   assert.equal(await usage.count(),1);assert.equal(await usage.first().innerText(),'38.4%');
   await page.getByLabel('Search Pokémon',{exact:true}).fill('');
   await navigate('stats');
+  assert.equal(await page.locator('#rankColumnLabel').innerText(),'Rank');
+  assert.match(await page.locator('#rankings .stats-usage').first().innerText(),/32\.7%/);
   await page.getByLabel('Ranking source',{exact:true}).selectOption('cbd');
+  assert.equal(await page.locator('#rankings .stats-usage').first().innerText(),'—');
   await navigate('building');
   assert.equal(await usage.first().innerText(),'—');
   await page.getByLabel('Battle format',{exact:true}).selectOption('Singles');
@@ -247,6 +273,14 @@ const server=http.createServer(async(req,res)=>{
   await page.evaluate(async now=>window.MetaLabTournamentSpotlight.refresh(document.getElementById('tournamentSpotlight'),'Doubles',fetch,now),feedTime+1200000);
   assert.match(await spot.locator('.tournament-card').first().innerText(),/MetaVGC Arena #6/);
   console.log('Automatic spotlight browser QA passed: latest large-event rotation, accepted-team denominator and denied/removed feed fallback.');
+  await page.getByLabel('Battle format',{exact:true}).selectOption('Singles');
+  await navigate('damage');
+  await cards.a.locator('.lab-species select').selectOption('Rillaboom');
+  await cards.a.locator('.lab-advanced > summary').click();
+  await cards.a.getByRole('button',{name:'Load historical choices',exact:true}).click();
+  assert.match(await cards.a.innerText(),/Historical singles choices combined with a role template/);
+  await page.getByLabel('Battle format',{exact:true}).selectOption('Doubles');
+  console.log('V0.5 audit browser QA passed: watchlist labels, Stats usage, visible assumptions and format-specific historical choices.');
 
   await page.setViewportSize({width:390,height:844});
   await navigate('optimizer');
