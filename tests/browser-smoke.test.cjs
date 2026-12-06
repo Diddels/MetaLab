@@ -166,6 +166,52 @@ const server=http.createServer(async(req,res)=>{
   await dialog.getByRole('button',{name:'Close',exact:true}).click();
   assert.equal(await page.evaluate(()=>JSON.stringify(current().team)),teamBefore);
   console.log('Automatic competitive feed browser QA passed: same-origin import, explicit SP assumptions, last validated session fallback and no team edits.');
+
+  // Usage values are synthetic UI fixtures, never actual usage.
+  await page.evaluate(()=>{
+   board={regulation:'M-D',season:'M9',sources:{
+    'cbd-Doubles':{status:'ok',rows:[{name:'Rillaboom',position:1,usage:null}]},
+    'smogon-Doubles':{status:'ok',rows:[
+     {name:'Heatran-Mega',position:1,usage:32.74},
+     {name:'Heatran',position:2,usage:10},
+     {name:'Rillaboom',position:3,usage:38.44},
+     {name:'Sneasler',position:4,usage:0},
+     {name:'Whimsicott',position:5,usage:null},
+     {name:'Regidrago',position:6,usage:101}]},
+    'smogon-Singles':{status:'ok',rows:[{name:'Rillaboom',position:1,usage:12.34}]}
+   }};
+   current().feed='smogon';renderRanks();
+  });
+  await navigate('building');
+  await page.evaluate(()=>showBuilderPicker());
+  const pick=page.locator('#pickList .pick-row');
+  const usage=pick.locator('.pick-usage');
+  assert.equal(await usage.nth(0).getAttribute('aria-label'),'Usage 32.7% for Mega Heatran');
+  assert.match(await usage.nth(0).innerText(),/Mega Heatran/);
+  assert.equal(await usage.nth(1).innerText(),'38.4%');
+  assert.equal(await usage.nth(2).innerText(),'0.0%');
+  assert.equal(await usage.nth(3).innerText(),'—');
+  assert.equal(await usage.nth(4).innerText(),'—');
+  assert.deepEqual(await pick.first().evaluate(r=>Array.from(r.children,x=>x.className)),['pick-rank','pokemon-info','pick-usage','rank-add']);
+  await page.getByLabel('Search Pokémon',{exact:true}).fill('rillaboom');
+  assert.equal(await usage.count(),1);assert.equal(await usage.first().innerText(),'38.4%');
+  await page.getByLabel('Search Pokémon',{exact:true}).fill('');
+  await navigate('stats');
+  await page.getByLabel('Ranking source',{exact:true}).selectOption('cbd');
+  await navigate('building');
+  assert.equal(await usage.first().innerText(),'—');
+  await page.getByLabel('Battle format',{exact:true}).selectOption('Singles');
+  await navigate('stats');
+  await page.getByLabel('Ranking source',{exact:true}).selectOption('smogon');
+  await navigate('building');
+  assert.equal(await usage.first().innerText(),'12.3%');
+  await page.getByLabel('Battle format',{exact:true}).selectOption('Doubles');
+  await navigate('stats');
+  await page.getByLabel('Ranking source',{exact:true}).selectOption('smogon');
+  await navigate('building');
+  await page.setViewportSize({width:390,height:844});
+  assert.equal(await pick.first().evaluate(r=>r.scrollWidth<=r.clientWidth+1),true,'Mobile usage row must not overflow');
+  console.log('Picker usage browser QA passed: exact form, missing and zero values, source/format changes, search and mobile layout.');
   await page.setViewportSize({width:390,height:844});
   await navigate('optimizer');
   assert.equal(await page.locator('#view-optimizer').isVisible(),true);
