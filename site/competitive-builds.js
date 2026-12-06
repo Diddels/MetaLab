@@ -1,4 +1,4 @@
-/* Read-only local competitive evidence picker. No external API or automatic publication. */
+/* Read-only competitive evidence reader. Published feed and optional local import. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.MetaLabCompetitiveBuilds=api;})(typeof globalThis==='object'?globalThis:this,()=>{
 'use strict';
 const stats=['hp','atk','def','spa','spd','spe'];
@@ -56,5 +56,42 @@ async function loadFiles(shared,validation,cryptoImpl=globalThis.crypto){
  if(actual!==contentDigest)throw Error('Shared snapshot checksum mismatch.');
  return rows(shared,validation);
 }
-return {rows,makeBuild,loadFiles,valid};
+// The server publishes only validated member observations, not the original
+// provider response, private fields, ladder distributions or audit records.
+const feedKind='metalab-competitive-feed';
+const seasonStart=Date.parse('2026-12-02T02:00:00Z'),seasonEnd=Date.parse('2027-01-06T02:00:00Z');
+async function loadFeed(feed,c,now=Date.now(),cryptoImpl=globalThis.crypto){
+ const {contentDigest,...body}=feed||{};
+ if(body.kind!==feedKind||body.schemaVersion!==1||body.regulation!=='M-D'||body.format!=='Doubles'||body.source!=='Limitless'||body.engineRevision!==enginePin||!Array.isArray(body.builds)||!body.builds.length||!Array.isArray(body.events)||
+  typeof body.sourceDigest!=='string'||!/^([a-f0-9]{64})$/.test(body.sourceDigest)||!cryptoImpl?.subtle||!/^([a-f0-9]{64})$/.test(contentDigest||''))throw Error('Unsupported competitive feed.');
+ const time=Date.parse(body.retrievedAt);
+ if(!Number.isFinite(time)||time<seasonStart||time>now||now>=seasonEnd)throw Error('Competitive feed is outside the verified season.');
+ const bytes=await cryptoImpl.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(body)));
+ if(Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')!==contentDigest)throw Error('Competitive feed checksum mismatch.');
+ const events=new Map(),seen=new Set(),counts=new Map(),teams=new Map();
+ for(const e of body.events){
+  if(!/^[a-f0-9]{24}$/.test(e.id)||events.has(e.id)||!Number.isInteger(e.acceptedTeams)||e.acceptedTeams<1||!Number.isInteger(e.referenceTeams)||e.referenceTeams<0||e.referenceTeams>e.acceptedTeams)throw Error('Malformed competitive feed event.');
+  events.set(e.id,e);
+ }
+ for(const r of body.builds){
+  const k=[r.eventId,r.row,r.member].join('/'),teamKey=r.eventId+'/'+r.row;
+  if(seen.has(k)||!events.has(r.eventId)||!Number.isInteger(r.row)||r.row<1||!Number.isInteger(r.member)||r.member<1||r.member>6||!accepted.has(r.level)||typeof r.recommended!=='boolean'||typeof r.topCandidate!=='boolean'||r.recommended&&!r.topCandidate||
+   r.topCandidate&&!(Number.isInteger(r.placing)&&r.placing>=1&&r.placing<=20)||r.snapshot!==body.retrievedAt||
+   r.sourceURL!=='https://play.limitlesstcg.com/tournament/'+r.eventId+'/details'||!r.event||!r.species||typeof r.item!=='string'||!Array.isArray(r.moves)||r.points!==null&&!valid(r.points))throw Error('Malformed competitive feed build.');
+  seen.add(k);
+  if(!teams.has(teamKey))teams.set(teamKey,{eventId:r.eventId,count:0,reference:r.recommended,placing:r.placing,candidate:r.topCandidate,level:r.level});
+  const t=teams.get(teamKey);
+  if(t.reference!==r.recommended||t.placing!==r.placing||t.candidate!==r.topCandidate||t.level!==r.level)throw Error('Inconsistent competitive feed team.');
+  t.count++;
+  makeBuild(r,{ability:c.abilityOptions(r.form)[0],points:[0,0,0,0,0,0],pointLabel:'validation only'},c);
+ }
+ for(const t of teams.values()){
+  if(t.count!==6)throw Error('Incomplete competitive feed team.');
+  const q=counts.get(t.eventId)||{acceptedTeams:0,referenceTeams:0};q.acceptedTeams++;if(t.reference)q.referenceTeams++;counts.set(t.eventId,q);
+ }
+ for(const e of events.values()){const q=counts.get(e.id);if(!q||q.acceptedTeams!==e.acceptedTeams||q.referenceTeams!==e.referenceTeams)throw Error('Competitive feed count mismatch.');}
+ if(!body.builds.some(r=>r.recommended))throw Error('No reviewed reference builds.');
+ return body.builds;
+}
+return {rows,makeBuild,loadFiles,loadFeed,valid,feedKind};
 });
