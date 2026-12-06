@@ -12,7 +12,8 @@ const kickoffURL='https://play.limitlesstcg.com/tournament/'+KICKOFF+'/details';
 const reviewedEvents=Object.freeze({
  [KICKOFF]:{title:'rvgcregulationmdkickoffcup',completed:false},
  '6b0b8345e0b5cca158bbfe37':{title:'covertcloakchampions1',completed:true},
- '6ac968ba115c12b73a5a00f5':{title:'regmdcrownfightbo3tour93',completed:true}
+ '6ac968ba115c12b73a5a00f5':{title:'regmdcrownfightbo3tour93',completed:true},
+ '6ad8f1978a8383117e3f0c28':{title:'alpenseetourregmd86',completed:true,completionURL:'https://play.limitlesstcg.com/tournament/6ad8f1978a8383117e3f0c28/standings'}
 });
 const completedEvidence='https://play.limitlesstcg.com/tournaments/completed?game=VGC&page=1';
 function text(v){return typeof v==='string'&&v.trim()?v.trim():null;}
@@ -52,8 +53,15 @@ function teamArray(deck){
  }
  return null;
 }
+// Provider spellings confirmed in the research branch field.cjs.
+const providerAliases=Object.freeze({
+ 'Eternal Flower Floette':'Floette-Eternal','Indeedee ♀':'Indeedee-F','Basculegion ♀':'Basculegion-F',
+ 'Tatsugiri Droopy Form':'Tatsugiri-Droopy','Tatsugiri Stretchy Form':'Tatsugiri-Stretchy',
+ 'Heat Rotom':'Rotom-Heat','Wash Rotom':'Rotom-Wash','Mow Rotom':'Rotom-Mow'
+});
 function resolveSpecies(name,c){
  if(!name)return null;
+ name=Object.hasOwn(providerAliases,name)?providerAliases[name]:name;
  const regional=name.match(/^(Alolan|Galarian|Hisuian|Paldean)\s+(.+)$/i);
  if(regional){const suffix={alolan:'Alola',galarian:'Galar',hisuian:'Hisui',paldean:'Paldea'}[key(regional[1])];name=regional[2]+'-'+suffix;}
  return c.exactForm(name)||c.forms.find(f=>key(f.name)===key(name))||null;
@@ -72,10 +80,14 @@ function normalizeMember(raw,c){
  if(f?.stone&&!mega)issues.push('Mega form without matching stone');
  if(possibleMega.length>1&&!mega)issues.push('ambiguous Mega form');
  const start=f?c.preMegaName(f.name):null;
- const ability=named(p.ability),nature=named(p.nature);
+ const submittedAbility=named(p.ability),submittedNature=named(p.nature);
+ const ability=start&&submittedAbility?c.abilityOptions(start).find(a=>key(a)===key(submittedAbility))||submittedAbility:submittedAbility;
+ const nature=submittedNature?c.natureName(submittedNature)||submittedNature:null;
  if(ability&&start&&!c.abilityOptions(start).some(a=>key(a)===key(ability)))issues.push('unverified starting ability');
  if(nature&&!c.natureName(nature))issues.push('unknown nature');
- const rawMoves=Array.isArray(p.moves)?p.moves:[];
+ // Limitless VGC sheets use attacks, not moves. Keep the published item/move package intact.
+ const rawMoves=Array.isArray(p.attacks)?p.attacks:Array.isArray(p.moves)?p.moves:[];
+ if(Array.isArray(p.attacks)&&Array.isArray(p.moves)&&JSON.stringify(p.attacks.map(x=>key(named(x))))!==JSON.stringify(p.moves.map(x=>key(named(x)))))issues.push('conflicting submitted moves');
  const moves=rawMoves.map(named).filter(Boolean).map(n=>c.moveInfo(n)?.name||n);
  if(moves.length!==rawMoves.length||moves.length>4||new Set(moves.map(key)).size!==moves.length)issues.push('invalid or duplicate moves');
  if(start&&moves.some(m=>!c.learnableMoves(start).some(n=>key(n)===key(m))))issues.push('unlearnable move');
@@ -109,7 +121,7 @@ function eventMetadata(details,now=Date.now(),verifiedFormats=new Set()){
  return {id:details.id,title:details.name,date:details.date,regulation:'M-D',format:'Doubles',providerFormat:details.format??null,
   source:'Limitless',sourceURL:'https://play.limitlesstcg.com/tournament/'+details.id+'/details',
   regulationEvidence:approved?'https://play.limitlesstcg.com/tournament/'+details.id+'/details':official,formatConflict:!matchedFormat,
-  reportedPlayers:integer(details.players),completion:final?'provider-confirmed-final':'provisional',completionEvidence:final?(providerFinal?'API completion status':completedEvidence):null,final};
+  reportedPlayers:integer(details.players),completion:final?'provider-confirmed-final':'provisional',completionEvidence:final?(providerFinal?'API completion status':review?.completionURL||completedEvidence):null,final};
 }
 function normalizeStandings(event,rows,c){
  if(!Array.isArray(rows))throw Error('Unexpected standings response');
@@ -133,8 +145,10 @@ function normalizeStandings(event,rows,c){
  const top=players.filter(p=>p.placing!==null&&p.placing<=20).sort((a,b)=>a.placing-b.placing||a.entrant.localeCompare(b.entrant));
  const finalRefs=event.final?top.filter(p=>p.usable).map(p=>p.entrant):[];
  const count=players.filter(p=>p.members.length===6).length;
+ const issueCounts={};const note=k=>{issueCounts[k]=(issueCounts[k]||0)+1;};
+ for(const p of players){for(const i of p.issues)note(i);for(const m of p.members){for(const i of m.issues)note(i);if(m.moves.length!==4)note('missing four moves');if(m.item===null)note('missing or unknown item');if(!m.ability)note('missing ability');if(!m.nature)note('missing nature');}}
  return {...event,players,coverage:{standings:players.length,publishedSix:count,validatedSets:players.filter(p=>p.usable).length,
-  missingSix:players.length-count,reportedPlayers:event.reportedPlayers},top20:top.map(p=>p.entrant),referenceEntrants:finalRefs,
+  missingSix:players.length-count,reportedPlayers:event.reportedPlayers,issueCounts},top20:top.map(p=>p.entrant),referenceEntrants:finalRefs,
   referenceStatus:event.final?'final-ranked-eligible-only':'provisional-not-training-reference'};
 }
 function normalizeLadder(payload,c,now=Date.now()){
