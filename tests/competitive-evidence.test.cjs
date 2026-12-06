@@ -137,3 +137,39 @@ assert.throws(()=>share({...source,events:[audited,audited]}),/duplicate/);
 assert.throws(()=>share({...source,regulation:'M-C'}),/Unsupported/);
 const provisionalSnapshot=share({...source,events:[a]});assert.equal(provisionalSnapshot.events[0].teams.filter(x=>x.reference).length,0);
 console.log('Shared evidence QA passed: quarantined rows, source-linked joint sets, unknown SP, privacy, digest and regulation isolation.');
+
+// Unit test the evidence classification independently of the real pinned
+// validator. These stubs are not legality evidence; the CI live step runs it.
+const {crossCheck,evaluate}=require('../scripts/validate-evidence.cjs');
+const good=shared.events[0].teams[2];
+const pass=()=>[];
+assert.equal(crossCheck(good,c,pass).level,'competitive-evidence');
+const fullPoints={...good,members:good.members.map(m=>({...m,statPoints:{hp:32,atk:0,def:0,spa:0,spd:2,spe:32},spreadStatus:'published'}))};
+assert.equal(crossCheck(fullPoints,c,pass).level,'battle-ready');
+assert.equal(crossCheck(good,c,()=>['hypothetical mismatch']).level,'requires-review');
+const megaRows=apiRows.map((row,i)=>i===1?{...row,decklist:row.decklist.map((m,j)=>j===1?{...m,ability:'Water Compaction'}:m)}:row);
+const megaEvent=normalizeStandings(eventMetadata({...d,status:'finished'},now),megaRows,c);
+const megaTeam=share({...source,events:[megaEvent]}).events[0].teams[1];
+assert.equal(megaTeam.validation,'quarantined');
+const frozenMega=JSON.stringify(megaTeam);
+const megaCheck=crossCheck(megaTeam,c,sets=>{
+ assert.ok(sets[1].ability!=='Water Compaction');
+ assert.equal(sets[1].evs.hp,0);
+ return [];
+});
+assert.equal(megaCheck.level,'competitive-evidence');
+assert.equal(megaCheck.memberEvidence[1].startingAbility,null);
+assert.equal(megaCheck.memberEvidence[1].megaAbility,'Water Compaction');
+assert.equal(megaCheck.memberEvidence[1].megaAbilityStatus,'submitted-post-mega');
+assert.equal(JSON.stringify(megaTeam),frozenMega);
+assert.equal(crossCheck(shared.events[0].teams[1],c,pass).level,'requires-review');
+assert.equal(crossCheck({...good,issues:['duplicate held item']},c,()=>['Item Clause: duplicate item']).level,'rule-conflict');
+assert.equal(crossCheck({...good,issues:['duplicate held item']},c,pass).level,'requires-review');
+assert.equal(crossCheck({...good,members:[]},c,pass).legality,'not-testable');
+const evalResult=evaluate(shared,c,pass);
+assert.equal(evalResult.sourceDigest,shared.contentDigest);
+assert.equal(evalResult.top20['competitive-evidence'],18);
+assert.equal(evalResult.top20['requires-review'],2);
+assert.throws(()=>evaluate({...shared,regulation:'M-C'},c,pass),/Invalid shared evidence/);
+assert.throws(()=>evaluate({...shared,retrievedAt:'tampered'},c,pass),/Invalid shared evidence/);
+console.log('Multi-level evidence QA passed: Mega-only ability, unknown points, unresolved fields, conflict, digest and non-mutation.');
