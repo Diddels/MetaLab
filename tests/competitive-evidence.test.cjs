@@ -200,3 +200,59 @@ assert.throws(()=>picker.rows(shared,{...evalResult,sourceDigest:'bad'}),/matchi
  await assert.rejects(()=>picker.loadFiles({...shared,retrievedAt:'tampered'},evalResult,webcrypto),/checksum/);
  console.log('Competitive build picker QA passed: matched snapshot, source preservation, unknown fields, explicit estimates and digest.');
 })().catch(e=>{console.error(e);process.exitCode=1;});
+
+// Publication tests use synthetic sheets and an in-memory hypothetical policy;
+// the denied and hypothetical-enabled policies exercise both paths.
+(async()=>{
+ const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+ const {gate,prepare,noRegression,promote,stage}=require('../scripts/publish-evidence.cjs');
+ const configured=require('../config/competitive-publication.json');
+ const policy={...configured,publicDelivery:false,permission:{confirmed:false,commercialUseConfirmed:false,evidence:null,reviewedAt:null}};
+ const publishTime=Date.parse('2026-12-07T06:00:00Z');
+ const enabled={...policy,publicDelivery:true,permission:{confirmed:true,commercialUseConfirmed:true,evidence:'Synthetic permission fixture only',reviewedAt:'2026-12-06T12:00:00Z'}};
+ if(configured.publicDelivery===false)assert.equal(gate(configured,publishTime),false);
+ assert.equal(gate(policy,publishTime),false);
+ assert.equal(gate(enabled,publishTime),true);
+ assert.equal(gate({...enabled,permission:{...enabled.permission,commercialUseConfirmed:false}},publishTime),false);
+ assert.equal(gate({...enabled,permission:{...enabled.permission,evidence:''}},publishTime),false);
+ assert.equal(gate(enabled,Date.parse('2026-12-06T22:59:59Z')),false);
+ assert.equal(gate(enabled,Date.parse('2027-01-06T02:00:00Z')),false);
+ const events=[covert,crown,{...d,id:'6ad8f1978a8383117e3f0c28',name:'Alpensee Tour (Reg M-D) #86'}].map(e=>normalizeStandings(eventMetadata({...e,players:1},now),[rows[1]],c));
+ const s=share({...source,events}),v=evaluate(s,c,pass);
+ const feed=await prepare(s,v,c,publishTime);
+ assert.equal(feed.builds.length,18);
+ assert.equal(feed.events.length,3);
+ assert.equal(feed.sourceDigest,s.contentDigest);
+ assert.equal(feed.builds[0].points,null);
+ assert.equal(feed.ladder,undefined);
+ assert.ok(!JSON.stringify(feed).includes('fixture-'));
+ assert.equal((await picker.loadFeed(feed,c,publishTime)).length,18);
+ await assert.rejects(()=>picker.loadFeed({...feed,retrievedAt:'2026-12-04T00:00:00Z'},c,publishTime),/checksum/);
+ await assert.rejects(()=>picker.loadFeed(feed,c,Date.parse('2027-01-06T02:00:00Z')),/season/);
+ const missing=share({...source,events:events.slice(1)});
+ await assert.rejects(()=>prepare(missing,evaluate(missing,c,pass),c,publishTime),/Incomplete reviewed event/);
+ assert.throws(()=>noRegression(feed,{...feed,events:feed.events.slice(1)}),/loses validated coverage/);
+ assert.throws(()=>noRegression(feed,{...feed,retrievedAt:'2026-12-03T00:00:00Z'}),/older/);
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'metalab-feed-'));
+ try{
+  const cache=path.join(dir,'cache','feed.json'),target=path.join(dir,'site','competitive-feed.json');
+  await assert.rejects(()=>promote(policy,s,v,cache,c,publishTime),/disabled/);
+  assert.equal(fs.existsSync(cache),false);
+  assert.equal((await stage(enabled,cache,target,c,publishTime)).status,'unavailable');
+  await promote(enabled,s,v,cache,c,publishTime);
+  assert.equal((await stage(enabled,cache,target,c,publishTime)).status,'available');
+  const before=fs.readFileSync(cache,'utf8');
+  await assert.rejects(()=>promote(enabled,missing,evaluate(missing,c,pass),cache,c,publishTime),/Incomplete reviewed event/);
+  assert.equal(fs.readFileSync(cache,'utf8'),before);
+  await stage(enabled,cache,target,c,publishTime);
+  assert.equal(fs.readFileSync(target,'utf8'),before);
+  assert.equal((await stage(policy,cache,target,c,publishTime)).status,'disabled');
+  assert.equal(fs.existsSync(target),false);
+  fs.writeFileSync(cache,'invalid');
+  await assert.rejects(()=>stage(enabled,cache,target,c,publishTime));
+  assert.equal(fs.existsSync(target),false);
+  await promote(enabled,s,v,cache,c,publishTime);
+  assert.equal((await stage(enabled,cache,target,c,publishTime)).status,'available');
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+ console.log('Competitive delivery QA passed: default deny, season guard, full event coverage, minimized feed, atomic promotion and last-known-good fallback.');
+})().catch(e=>{console.error(e);process.exitCode=1;});
