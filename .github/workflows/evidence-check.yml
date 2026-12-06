@@ -5,6 +5,8 @@ on:
       - 'scripts/*evidence*.cjs'
       - 'tests/competitive-evidence.test.cjs'
       - 'site/index.html'
+      - 'site/competitive-builds.js'
+      - 'site/competitive-picker.js'
       - '.github/workflows/evidence-check.yml'
   workflow_dispatch:
 permissions:
@@ -41,6 +43,23 @@ jobs:
           snapshots=(evidence-qa/M-D/*-shared.json)
           test "${#snapshots[@]}" -eq 1
           node scripts/validate-evidence.cjs "${snapshots[0]}" .research-validator
+      - name: Check browser adapter against real validated snapshot
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),path=require('node:path');
+          const {loadFiles,makeBuild}=require('./site/competitive-builds.js');
+          const {loadCatalogue}=require('./scripts/evidence-catalogue.cjs');
+          (async()=>{
+            const dir='evidence-qa/M-D',files=fs.readdirSync(dir);
+            const file=files.find(n=>n.endsWith('-shared.json'));
+            const shared=JSON.parse(fs.readFileSync(path.join(dir,file),'utf8'));
+            const report=JSON.parse(fs.readFileSync(path.join(dir,file.replace('-shared.json','-validation.json')),'utf8'));
+            const rows=await loadFiles(shared,report),c=loadCatalogue();
+            if(!rows.length||!rows.some(r=>r.recommended))throw Error('Missing accepted reference builds');
+            for(const r of rows)makeBuild(r,{ability:c.abilityOptions(r.form)[0],points:[0,0,0,0,0,0],pointLabel:'QA witness only'},c);
+            console.log('Live competitive picker QA:',rows.length,'member observations materialized with test assumptions; no spreads published.');
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          NODE
       - name: Retain QA snapshot
         if: always()
         uses: actions/upload-artifact@v4
