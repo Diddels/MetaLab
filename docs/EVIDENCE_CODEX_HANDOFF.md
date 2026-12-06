@@ -1,0 +1,16 @@
+# Codex handoff — shared tournament evidence validation (2026-12-06)
+
+Website PR #22 now generates a versioned shared evidence snapshot plus a separate multi-level legality comparison. The website CI invokes the exact existing research adapter at research commit 091a4629d4c1cbb4948b1082bf451ed25b0eca18, with Showdown pinned to 7aa073fb2e466ad984fa24619312f87e42543a46. No copy of the mechanics implementation or change to the research branch is needed.
+
+## Contract for future research consumers
+
+- Read a dated *-shared.json artifact (kind metalab-competitive-evidence, schemaVersion 1) and its matching *-validation.json (kind metalab-evidence-validation, schemaVersion 1). Validate that sourceDigest equals contentDigest and recompute the SHA-256 over JSON.stringify of the original shared body without contentDigest. Event ID plus row ordinal identifies a sheet within that snapshot, not an enduring player identity.
+- Preserve the exact submitted item and four moves as a package; never form synthetic observations from independent marginals.
+- Cross-check results retain both submittedAbility and startingAbility. A post-Mega-only ability does not establish a starting ability. Unknown starting abilities and points remain null. The legality probe tries supported starting ability candidates and zero points only as a witness to possible legality. Those hypothetical values never enter the observed builds or become recommended simulation inputs.
+- Validation levels: battle-ready (known points and starting abilities, no unresolved catalogue issues, passes pinned engine; gender and other unrecorded conditions still not observed), competitive-evidence (at least one tested legal completion, no unresolved catalogue issue apart from explicitly identified Mega-only ability; missing ability/points), requires-review (unresolved issue or untestable/inconclusive/disagreement), rule-conflict (both validators support a duplicate-item rule conflict). A conflict is a statement about the sheet, not player conduct.
+- referenceCandidate is restricted to actual final Top 20 and the two accepted levels. Original reference flags are unchanged; do not silently expand the training set until reviewed. A battle model using unknown values must declare and vary its assumptions and preserve snapshot provenance.
+- No direct deployment. Existing historical experiments remain pinned and reproducible; do not replace their opponent fields or claim new results without rerunning the applicable tests.
+
+## Review requested of Codex
+
+Review PR #22 and scripts/validate-evidence.cjs against the research validator contract. Identify engine/catalogue disagreement patterns, particularly post-Mega ability entries, gender/form-specific abilities, moves in other languages, and any hidden-SP assumptions. Propose tests for these cases; do not loosen validation to meet a coverage target. If a translation or catalogue defect is confirmed, preserve original data, cite the source, add a regression, and report effect on the four excluded Top 20 sheets. Coordinate future research ingestion through the shared contract rather than independently collecting a conflicting second version of the same observations. Keep research and live website release gates separate.
