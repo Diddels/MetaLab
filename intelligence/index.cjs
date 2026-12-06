@@ -5,6 +5,8 @@ const { simulateGame, runJob } = require('./battle-runner.cjs');
 const { createTeamSpace } = require('./team-space.cjs');
 const { compareBuilds, searchTeam } = require('./team-evaluation.cjs');
 const { estimateStatPoints } = require('./stat-point-estimator.cjs');
+const { parseReplay } = require('./replay-parser.cjs');
+const { evaluateReplay } = require('./replay-evaluation.cjs');
 
 module.exports = { FORMAT, createBattle, restore, validateTeam, makePolicy, simulateGame, runJob,
-  createTeamSpace, compareBuilds, searchTeam, estimateStatPoints };
+  createTeamSpace, compareBuilds, searchTeam, estimateStatPoints, parseReplay, evaluateReplay };

@@ -35,7 +35,7 @@ The subject may specify canonical nature names and inclusive `statPointRanges` b
 | Kind | Required evidence |
 | --- | --- |
 | `raw-stat` | Unmodified stat for the known form, as `stat` and inclusive `range`. |
-| `move-order` | `context: 'verified-same-order-bracket'`, equal `priorities`, `subjectFirst`, an inclusive `opponentEffectiveSpeed` interval before Trick Room inversion, and `trickRoom`. The subject's raw Speed must equal its effective Speed before inversion. Both actions must have used the same ordering bracket with no other relative-order effects. Ties stay feasible. |
+| `move-order` | `context: 'verified-same-order-bracket'`, equal `priorities`, `subjectFirst`, an inclusive `opponentEffectiveSpeed` interval before Trick Room inversion, and `trickRoom`. Optional `subjectSpeed: {stage, tailwind}` applies a known Speed stage and Tailwind, otherwise the subject's Speed is unmodified. Both actions must use the same ordering bracket with no other relative-order effects. Ties stay feasible. |
 | `incoming-damage` | `context: 'verified-neutral-single-hit'`, a known non-battle-only form for both sides, Dragon Claw or Earth Power, a known `critical` flag, a fully specified `attacker`, known `defender` ability and item, and immediate `before` and `after` HP readings. The caller establishes the neutral state, including absence of stat stages, field/side modifiers, timing changes and HP survival or recovery effects other than the modeled held items. |
 | `unsupported` | An observed event the caller cannot reduce to a supported constraint. |
 
@@ -43,7 +43,7 @@ Damage uses the independently pinned calculator for the rolls and the pinned sim
 
 Use `{ unit: 'exact', value, max }` or `{ unit: 'showdown-percent', value }`. The Champions simulator floors percentages and gives a living Pokémon at least 1%. A zero reading means fainting. The estimator ignores optional colour hints, preserving every HP value consistent with the number. For a KO it clips the loss at the remaining HP. Cartridge damage and percent displays lack an independent calibration fixture and are unsupported in version 1.
 
-Unresolved items, unknown order modifiers, speed changes, multi-hit moves, spread damage and complex field effects stay unsupported. Caller-certified context is a hypothesis; this API does not parse the replay or audit that certification. Model separate plausible hidden attacker states as separate queries with the same source digest, and retain the union of compatible candidates. A single scenario’s count does not describe the union.
+Unresolved items, unknown order modifiers, unsupported Speed changes, multi-hit moves, spread damage and complex field effects stay unsupported. Caller-certified context is a hypothesis. The separate replay parser collects observable state. Optional `alternatives` allow up to 16 explicitly declared opponent hypotheses, each with its own coherent group of observations. Shared observations always apply, and a candidate is counted once if at least one complete alternative is compatible. An unresolved alternative prevents a precise count unless all candidates are already ruled out by supported evidence.
 
 ## Result and search limits
 
@@ -58,7 +58,7 @@ A truncated search returns no exact count or marginal ranges. Skipped observatio
 
 ## Reproduce a recorded estimate
 
-Results with `schemaVersion: 2` carry the executable query in `reproduction.input` and the effective search limits in `reproduction.options`. The query is still input schema 1. It includes the expanded nature and point domains, observed numeric values and units, order conditions, and the explicit hidden-state hypotheses used for damage. An ignored input becomes an unsupported marker with its anonymous ID, original kind and a fixed reason. Skipped values do not affect the search, and arbitrary caller text is excluded from that marker.
+Input schema 1 continues to reproduce PR #32 results with result schema 2. Input schema 2 enables alternative hypotheses and explicit stage or Tailwind modifiers, and returns result schema 3. Both retain the executable query in `reproduction.input` and effective search limits in `reproduction.options`. The query includes the expanded nature and point domains, observed numeric values and units, order conditions, and the explicit hidden-state hypotheses. An ignored input becomes an unsupported marker with its anonymous ID, original kind and a fixed reason. Skipped values do not affect the search, and arbitrary caller text is excluded from that marker.
 
 The `queryDigest` is the SHA-256 of the UTF-8 JSON encoding of `reproduction` with object keys sorted recursively and array order preserved. To reproduce a result, use the same result schema and the recorded simulator and calculator revisions.
 
