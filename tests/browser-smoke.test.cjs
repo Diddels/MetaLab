@@ -90,7 +90,7 @@ const server=http.createServer(async(req,res)=>{
   const {share}=require('../scripts/shared-evidence.cjs');
   const {evaluate}=require('../scripts/validate-evidence.cjs');
   const cat=loadCatalogue(),date='2026-12-05T12:00:00Z';
-  const event=eventMetadata({id:'synthetic-fixture',name:'Synthetic Regulation M-D event',date:'2026-12-02T18:00:00Z',game:'VGC',format:'M-D',players:1,isPublic:true,decklists:true,finished:true},Date.parse(date));
+  const event=eventMetadata({id:'000000000000000000000001',name:'Synthetic Regulation M-D event',date:'2026-12-02T18:00:00Z',game:'VGC',format:'M-D',players:1,isPublic:true,decklists:true,finished:true},Date.parse(date));
   const pokemon=[
    {species:'Rillaboom',item:'Assault Vest',ability:'Grassy Surge',nature:'Adamant',moves:['Fake Out','Wood Hammer','Grassy Glide','U-turn']},
    {species:'Heatran',item:'Heatranite',ability:'Flash Fire',nature:'Modest',moves:['Protect','Heat Wave','Earth Power','Magma Storm']},
@@ -107,6 +107,8 @@ const server=http.createServer(async(req,res)=>{
   const loadButton=card=>card.getByRole('button',{name:'Load competitive build',exact:true});
   await cards.a.locator('.lab-species select').selectOption('Rillaboom');
   await loadButton(cards.a).click();
+  // No hosted feed yet: verify the manual fallback appears without breaking the calculator.
+  await dialog.getByText('Automatic competitive feed is not available.',{exact:false}).waitFor();
   await dialog.getByLabel('Evidence JSON files').setInputFiles([
    {name:'fixture-shared.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(shared))},
    {name:'fixture-validation.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(validation))}
@@ -141,6 +143,29 @@ const server=http.createServer(async(req,res)=>{
   assert.match(built.notes,/SP assumption: estimated/);
   await page.evaluate(saved=>{current().team=JSON.parse(saved);save();renderTeam();},teamBefore);
   console.log('Competitive picker browser QA passed: explicit local import, manual and estimated SP, three tools and no unapproved team edits.');
+  // New browser session exercises automatic delivery from a synthetic same-origin feed.
+  const {prepare}=require('../scripts/publish-evidence.cjs');
+  const feedTime=Date.parse('2026-12-07T06:00:00Z');
+  const feed=await prepare(shared,validation,cat,feedTime,[]);
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.clock.setFixedTime(new Date(feedTime));
+  let outage=false;
+  await page.route('**/competitive-feed.json',route=>outage?route.fulfill({status:503,body:'Unavailable'}):route.fulfill({json:feed}));
+  await navigate('damage');
+  await cards.a.locator('.lab-species select').selectOption('Rillaboom');
+  await loadButton(cards.a).click();
+  await dialog.getByText('Validated tournament snapshot:',{exact:false}).waitFor();
+  await dialog.getByLabel('Tournament build',{exact:true}).selectOption('0');
+  await dialog.getByLabel('Stat Point source',{exact:true}).selectOption('physical');
+  await dialog.getByRole('button',{name:'Use this build',exact:true}).click();
+  assert.equal(await cards.a.getByLabel('Item',{exact:true}).inputValue(),'Assault Vest');
+  outage=true;
+  await loadButton(cards.a).click();
+  await dialog.getByText('Refresh unavailable. Using last validated snapshot:',{exact:false}).waitFor();
+  await dialog.getByLabel('Tournament build',{exact:true}).selectOption('0');
+  await dialog.getByRole('button',{name:'Close',exact:true}).click();
+  assert.equal(await page.evaluate(()=>JSON.stringify(current().team)),teamBefore);
+  console.log('Automatic competitive feed browser QA passed: same-origin import, explicit SP assumptions, last validated session fallback and no team edits.');
   await page.setViewportSize({width:390,height:844});
   await navigate('optimizer');
   assert.equal(await page.locator('#view-optimizer').isVisible(),true);
