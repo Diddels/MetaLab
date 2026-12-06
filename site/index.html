@@ -60,7 +60,7 @@ details{border:1px solid var(--line);background:var(--control);border-radius:13p
 #intelMatchups[hidden]{display:none!important}.coverage-hit{display:grid;gap:4px;padding:6px 0;border-bottom:1px solid var(--line)}.coverage-hit:last-child{border-bottom:0}.coverage-hit .name{text-align:left;justify-self:start;font-weight:700}.coverage-move{display:flex;gap:5px;flex-wrap:wrap;align-items:center;font-size:12px}.coverage-move .pill{font-size:10px}#intelMatchups td{vertical-align:top}#intelMatchups td:first-child .pokemon-info{margin-bottom:5px}
 .lab-input-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.lab-input-summary>div{display:grid;gap:3px;background:var(--soft);border-radius:8px;padding:8px;min-width:0}.lab-input-summary strong{font-size:12px}.lab-input-summary small{font-size:11px}@media(max-width:520px){.lab-input-summary{grid-template-columns:1fr}}
 .lab-sp-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 8px}.lab-sp-grid .lab-field{margin:2px 0}.lab-sp-grid input{padding:6px 8px}
-</style></head><body><main>
+.competitive-dialog{width:min(640px,calc(100% - 32px));max-height:85vh;overflow:auto;background:var(--panel,#fff);color:var(--text,#18212e);border:1px solid var(--border,#9aa5b1);border-radius:16px;padding:20px;box-shadow:0 12px 48px #0005}.competitive-dialog::backdrop{background:#0007}.competitive-dialog select,.competitive-dialog input{width:100%;margin:6px 0}.competitive-dialog button{margin:8px 6px 8px 0}.competitive-dialog p,.competitive-dialog small{overflow-wrap:anywhere}.competitive-dialog details{margin:12px 0}.competitive-dialog h2{margin-top:0}</style></head><body><main>
 <header class="masthead"><div class="brand"><div class="brandmark" aria-hidden="true">M<span>✦</span></div><div><h1>Meta<span>Lab</span></h1><p>Pokémon Champions · Build. Learn. Battle.</p></div></div><div class="header-actions"><span class="badge">M-D · M-9</span><button id="theme" type="button" aria-pressed="false">☾ Dark mode</button><small>v0.4 preview 6</small></div></header>
 <nav class="nav" aria-label="Main menu"><button data-view="stats" type="button" aria-current="page"><span aria-hidden="true">▥</span> Stats</button><button data-view="building" type="button"><span aria-hidden="true">＋</span> Building</button><button data-view="damage" type="button"><span aria-hidden="true">⚡</span> Damage Calculator</button><button data-view="optimizer" type="button"><span aria-hidden="true">◎</span> Build Optimizer</button><button data-view="coach" type="button"><span aria-hidden="true">✓</span> Team Check</button></nav>
 <div class="context"><label for="format">Battle format</label><select id="format"><option>Doubles</option><option>Singles</option></select><span id="status" role="status" aria-live="polite" class="muted"></span></div>
@@ -1096,13 +1096,24 @@ function renderBuildReview(){
  for(const [label,value] of rows){const row=el('div',undefined,'guided-review-row');row.append(el('span',label),el('strong',value));root.append(row);}
  const issues=moveWarnings(p);if(!itemMatchesForm(p))issues.push('Review Mega Stone');if(p.item&&!availableItems(p.name).some(a=>id(a)===id(p.item)))issues.push('Review held item');if(p.nature&&!natureName(p.nature))issues.push('Review nature');if(!validSP(parseSP(p.sp||'')))issues.push('Review Stat Points');
  if(issues.length)root.append(el('p',issues.join(' · '),'notice'));
+ if(p.notes?.startsWith('Tournament baseline:')){const detail=el('details');detail.append(el('summary','Competitive source & assumptions'),el('p',p.notes));root.append(detail);}
 }
 function renderBuildWizard(){
- const p=current().team[slot],state=buildWizardState(builderMode,buildStep,!!p?.name.trim());builderMode=state.mode;buildStep=state.step;
+ const p=current().team[slot],wizardState=buildWizardState(builderMode,buildStep,!!p?.name.trim());builderMode=wizardState.mode;buildStep=wizardState.step;
  const editing=builderMode==='edit',full=firstFreeSlot(current().team)<0;$('builderPicker').hidden=editing||full;$('editPanel').hidden=!editing;$('editPanel').open=editing;
  $('build-add').disabled=full;$('build-add').textContent=full?'✓ Team full':'＋ Add Pokémon';
  if(!editing)return;
  const head=$('buildSelected');head.replaceChildren();const info=el('div');info.append(el('small','EDITING SLOT '+(slot+1)),el('h2',displayName(p.name)));for(const t of exactForm(p.name)?.types||[])info.append(typePill(t));head.append(pokemonSprite(p.name,'','team'),info,btn('Done editing',showBuilderPicker));
+ if(state.format==='Doubles'&&window.openCompetitiveBuilds){
+  const target=slot,original=p,team=current().team;
+  head.append(btn('Load competitive build',()=>window.openCompetitiveBuilds(p.name,patch=>{
+   if(current().team!==team||team[target]!==original)throw Error('Team changed; reopen the picker.');
+   if(team.some((q,i)=>i!==target&&q.name&&familyKey(q.name)===familyKey(patch.name)))throw Error('That Pokémon family is already on the team.');
+   if(patch.item&&team.some((q,i)=>i!==target&&id(q.item)===id(patch.item)))throw Error('That item is already used by another teammate.');
+   team[target]={...blank(),...patch};slot=target;save();openBuildEditor(target,4);
+   $('teamTip').textContent='Tournament baseline loaded. Review the assumptions before using it.';
+  })));
+ }
  const steps=$('buildSteps');steps.replaceChildren();
  BUILD_STEPS.forEach((label,i)=>{const b=btn(String(i+1)+' · '+label,()=>setBuildStep(i));b.setAttribute('aria-current',i===buildStep?'step':'false');steps.append(b);});
  document.querySelectorAll('[data-build-stage]').forEach(x=>x.hidden=Number(x.dataset.buildStage)!==buildStep);
@@ -1125,4 +1136,4 @@ $('format').addEventListener('change',()=>{state.format=$('format').value;save()
 $('export').onclick=()=>{const s=current(),data={version:1,regulation:'M-D',format:state.format,teamName:s.teamName,archetype:s.archetype||'',team:s.team};const u=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=el('a');a.href=u;a.download='metalab-team.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};$('importBtn').onclick=()=>$('importFile').click();$('importFile').onchange=async()=>{const f=$('importFile').files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d.regulation!=='M-D'||!['Doubles','Singles'].includes(d.format)||!Array.isArray(d.team)||d.team.length!==6)throw Error('Expected a MetaLab M-D team with six slots');const s=state[d.format];s.team=d.team.map(p=>Object.fromEntries(fields.map(([k])=>[k,typeof p?.[k]==='string'?p[k]:''])));s.teamName=typeof d.teamName==='string'?d.teamName:'';s.archetype=Object.hasOwn(TEAM_STYLES,d.archetype)?d.archetype:'';state.format=d.format;save();renderFormat();showStatus('Team imported.');}catch(e){showStatus('Import failed: '+e.message);}finally{$('importFile').value='';}};
 initUI();renderFormat();loadItemArchive();
 if(location.protocol!=='file:'){sync(true);setInterval(()=>sync(false),60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync(false);});}
-</script><script src="./vendor/calc-data.js"></script><script src="./vendor/calc-engine.js"></script><script src="./mechanics.js"></script><script src="./damage-lab.js"></script><script src="./team-intelligence.js"></script></body></html>
+</script><script src="./vendor/calc-data.js"></script><script src="./vendor/calc-engine.js"></script><script src="./mechanics.js"></script><script src="./competitive-builds.js"></script><script src="./competitive-picker.js"></script><script src="./damage-lab.js"></script><script src="./team-intelligence.js"></script></body></html>

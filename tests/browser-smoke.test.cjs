@@ -82,6 +82,65 @@ const server=http.createServer(async(req,res)=>{
   await page.getByRole('button',{name:'Reset',exact:true}).click();
   assert.equal(await result.isVisible(),false);
   assert.equal(await page.locator('#lab-calculate').isDisabled(),true);
+
+  // Synthetic UI fixture: normalized legal-looking distinct sets; stubbed
+  // legality here tests browser import only, never competitive performance.
+  const {loadCatalogue}=require('../scripts/evidence-catalogue.cjs');
+  const {eventMetadata,normalizeStandings}=require('../scripts/competitive-evidence.cjs');
+  const {share}=require('../scripts/shared-evidence.cjs');
+  const {evaluate}=require('../scripts/validate-evidence.cjs');
+  const cat=loadCatalogue(),date='2026-12-05T12:00:00Z';
+  const event=eventMetadata({id:'synthetic-fixture',name:'Synthetic Regulation M-D event',date:'2026-12-02T18:00:00Z',game:'VGC',format:'M-D',players:1,isPublic:true,decklists:true,finished:true},Date.parse(date));
+  const pokemon=[
+   {species:'Rillaboom',item:'Assault Vest',ability:'Grassy Surge',nature:'Adamant',moves:['Fake Out','Wood Hammer','Grassy Glide','U-turn']},
+   {species:'Heatran',item:'Heatranite',ability:'Flash Fire',nature:'Modest',moves:['Protect','Heat Wave','Earth Power','Magma Storm']},
+   {species:'Ninetales-Alola',item:'Light Clay',ability:'Snow Warning',nature:'Timid',moves:['Protect','Blizzard','Aurora Veil','Encore']},
+   {species:'Gholdengo',item:'Choice Specs',ability:'Good as Gold',nature:'Modest',moves:['Make It Rain','Shadow Ball','Thunderbolt','Trick']},
+   {species:'Garchomp',item:'Garchompite Z',ability:'Rough Skin',nature:'Modest',moves:['Protect','Earth Power','Draco Meteor','Power Gem']},
+   {species:'Regieleki',item:'Life Orb',ability:'Transistor',nature:'Rash',moves:['Protect','Thunderbolt','Volt Switch','Wild Charge']}
+  ];
+  const e=normalizeStandings(event,[{player:'synthetic-fixture',placing:1,record:{wins:3,losses:1,ties:0},decklist:{pokemon}}],cat);
+  assert.equal(e.players[0].usable,true,JSON.stringify(e.players[0]));
+  const shared=share({schemaVersion:1,regulation:'M-D',format:'Doubles',retrievedAt:date,events:[e],ladder:null,errors:[]});
+  const validation=evaluate(shared,cat,()=>[]);
+  const dialog=page.getByRole('dialog',{name:'Competitive builds'});
+  const loadButton=card=>card.getByRole('button',{name:'Load competitive build',exact:true});
+  await cards.a.locator('.lab-species select').selectOption('Rillaboom');
+  await loadButton(cards.a).click();
+  await dialog.getByLabel('Evidence JSON files').setInputFiles([
+   {name:'fixture-shared.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(shared))},
+   {name:'fixture-validation.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(validation))}
+  ]);
+  await dialog.getByRole('button',{name:'Import evidence',exact:true}).click();
+  await dialog.getByLabel('Tournament build',{exact:true}).selectOption('0');
+  await dialog.getByRole('button',{name:'Use this build',exact:true}).click();
+  assert.match(await dialog.innerText(),/Choose six legal Stat Points/);
+  await dialog.getByLabel('Stat Point source',{exact:true}).selectOption('physical');
+  await dialog.getByRole('button',{name:'Use this build',exact:true}).click();
+  assert.equal(await dialog.count(),0);
+  assert.equal(await cards.a.getByLabel('Item',{exact:true}).inputValue(),'Assault Vest');
+  assert.equal(await cards.a.getByLabel('Nature',{exact:true}).inputValue(),'Adamant');
+  assert.equal(await cards.a.getByLabel('Atk',{exact:true}).inputValue(),'32');
+  assert.equal(await page.evaluate(()=>JSON.stringify(current().team)),teamBefore);
+  await navigate('optimizer');
+  await cards.d.locator('.lab-species select').selectOption('Rillaboom');
+  await loadButton(cards.d).click();
+  await dialog.getByLabel('Tournament build',{exact:true}).selectOption('0');
+  await dialog.getByLabel('Stat Point source',{exact:true}).selectOption('manual');
+  await dialog.getByLabel('Manual Stat Points',{exact:true}).fill('32 / 32 / 0 / 0 / 2 / 0');
+  await dialog.getByRole('button',{name:'Use this build',exact:true}).click();
+  assert.equal(await cards.d.getByLabel('HP',{exact:true}).inputValue(),'32');
+  assert.equal(await page.evaluate(()=>JSON.stringify(current().team)),teamBefore);
+  await page.evaluate(()=>{addToTeam({name:'Rillaboom'});openBuildEditor(0);});
+  await page.locator('#buildSelected').getByRole('button',{name:'Load competitive build',exact:true}).click();
+  await dialog.getByLabel('Tournament build',{exact:true}).selectOption('0');
+  await dialog.getByLabel('Stat Point source',{exact:true}).selectOption('physical');
+  await dialog.getByRole('button',{name:'Use this build',exact:true}).click();
+  const built=await page.evaluate(()=>current().team[0]);
+  assert.equal(built.item,'Assault Vest');assert.equal(built.move4,'U-turn');
+  assert.match(built.notes,/SP assumption: estimated/);
+  await page.evaluate(saved=>{current().team=JSON.parse(saved);save();renderTeam();},teamBefore);
+  console.log('Competitive picker browser QA passed: explicit local import, manual and estimated SP, three tools and no unapproved team edits.');
   await page.setViewportSize({width:390,height:844});
   await navigate('optimizer');
   assert.equal(await page.locator('#view-optimizer').isVisible(),true);
