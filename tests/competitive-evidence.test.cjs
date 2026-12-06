@@ -110,3 +110,66 @@ const alpensee=eventMetadata({...d,id:'6ad8f1978a8383117e3f0c28',name:'Alpensee 
 assert.equal(alpensee.final,true);
 assert.ok(alpensee.completionEvidence.endsWith('/standings'));
 console.log('Limitless attacks schema and reviewed Alpensee QA passed.');
+
+// Shared contract retains quarantined rows, preserves joint sets and unknown SP,
+// omits entrant names and never silently promotes missing top-20 placements.
+const {audit,share}=require('../scripts/shared-evidence.cjs');
+const badRows=apiRows.map((row,i)=>i===1?{...row,decklist:row.decklist.map((m,j)=>j===0?{...m,ability:'Intimidate',attacks:['Fake Out','Wood Hammer','Grassy Glide','Spore']}:m)}:row);
+const audited=normalizeStandings(eventMetadata({...d,status:'finished'},now),badRows,c);
+const source={schemaVersion:1,regulation:'M-D',format:'Doubles',retrievedAt:new Date(now).toISOString(),events:[audited],ladder,errors:[{source:'Limitless',id:'unavailable',error:'private text excluded',httpStatus:400}]};
+const frozen=JSON.stringify(source),report=audit(source,c),shared=share(source);
+assert.equal(report.teams,25);assert.equal(report.excluded,2);assert.equal(report.topExcluded,2);
+assert.ok(report.groups.some(x=>x.issue==='unverified starting ability'&&x.species==='Rillaboom'&&x.expectedStartingAbilities.includes('Grassy Surge')&&x.top20Count===1));
+assert.ok(report.groups.some(x=>x.issue==='unlearnable move'&&x.moves.includes('Spore')));
+assert.equal(shared.events[0].teams.length,25);
+assert.equal(shared.events[0].teams.filter(x=>x.reference).length,18);
+assert.equal(shared.events[0].teams[1].validation,'quarantined');
+assert.equal(shared.events[0].teams[20].reference,false);
+assert.equal(shared.events[0].teams[2].members[0].statPoints,null);
+assert.equal(shared.events[0].teams[2].members[0].item,'Assault Vest');
+assert.equal(shared.events[0].teams[2].members[0].moves.join('|'),p.moves.join('|'));
+assert.equal(shared.ladder.jointSets,false);
+assert.ok(!JSON.stringify(shared).includes('fixture-'));
+assert.ok(!JSON.stringify(shared).includes('private text excluded'));
+assert.equal(shared.contentDigest,share(source).contentDigest);
+assert.equal(JSON.stringify(source),frozen);
+assert.throws(()=>share({...source,events:[audited,audited]}),/duplicate/);
+assert.throws(()=>share({...source,regulation:'M-C'}),/Unsupported/);
+const provisionalSnapshot=share({...source,events:[a]});assert.equal(provisionalSnapshot.events[0].teams.filter(x=>x.reference).length,0);
+console.log('Shared evidence QA passed: quarantined rows, source-linked joint sets, unknown SP, privacy, digest and regulation isolation.');
+
+// Unit test the evidence classification independently of the real pinned
+// validator. These stubs are not legality evidence; the CI live step runs it.
+const {crossCheck,evaluate}=require('../scripts/validate-evidence.cjs');
+const good=shared.events[0].teams[2];
+const pass=()=>[];
+assert.equal(crossCheck(good,c,pass).level,'competitive-evidence');
+const fullPoints={...good,members:good.members.map(m=>({...m,statPoints:{hp:32,atk:0,def:0,spa:0,spd:2,spe:32},spreadStatus:'published'}))};
+assert.equal(crossCheck(fullPoints,c,pass).level,'battle-ready');
+assert.equal(crossCheck(good,c,()=>['hypothetical mismatch']).level,'requires-review');
+const megaRows=apiRows.map((row,i)=>i===1?{...row,decklist:row.decklist.map((m,j)=>j===1?{...m,ability:'Water Compaction'}:m)}:row);
+const megaEvent=normalizeStandings(eventMetadata({...d,status:'finished'},now),megaRows,c);
+const megaTeam=share({...source,events:[megaEvent]}).events[0].teams[1];
+assert.equal(megaTeam.validation,'quarantined');
+const frozenMega=JSON.stringify(megaTeam);
+const megaCheck=crossCheck(megaTeam,c,sets=>{
+ assert.ok(sets[1].ability!=='Water Compaction');
+ assert.equal(sets[1].evs.hp,0);
+ return [];
+});
+assert.equal(megaCheck.level,'competitive-evidence');
+assert.equal(megaCheck.memberEvidence[1].startingAbility,null);
+assert.equal(megaCheck.memberEvidence[1].megaAbility,'Water Compaction');
+assert.equal(megaCheck.memberEvidence[1].megaAbilityStatus,'submitted-post-mega');
+assert.equal(JSON.stringify(megaTeam),frozenMega);
+assert.equal(crossCheck(shared.events[0].teams[1],c,pass).level,'requires-review');
+assert.equal(crossCheck({...good,issues:['duplicate held item']},c,()=>['Item Clause: duplicate item']).level,'rule-conflict');
+assert.equal(crossCheck({...good,issues:['duplicate held item']},c,pass).level,'requires-review');
+assert.equal(crossCheck({...good,members:[]},c,pass).legality,'not-testable');
+const evalResult=evaluate(shared,c,pass);
+assert.equal(evalResult.sourceDigest,shared.contentDigest);
+assert.equal(evalResult.top20['competitive-evidence'],18);
+assert.equal(evalResult.top20['requires-review'],2);
+assert.throws(()=>evaluate({...shared,regulation:'M-C'},c,pass),/Invalid shared evidence/);
+assert.throws(()=>evaluate({...shared,retrievedAt:'tampered'},c,pass),/Invalid shared evidence/);
+console.log('Multi-level evidence QA passed: Mega-only ability, unknown points, unresolved fields, conflict, digest and non-mutation.');
