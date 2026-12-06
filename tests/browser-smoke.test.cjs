@@ -83,12 +83,26 @@ const server=http.createServer(async(req,res)=>{
   assert.equal(await result.isVisible(),false);
   assert.equal(await page.locator('#lab-calculate').isDisabled(),true);
 
-  // Synthetic UI fixture only; the live workflow independently validates real sheets.
-  const {createHash}=require('node:crypto');
-  const member={species:'Rillaboom',megaCandidate:null,item:'Assault Vest',ability:'Grassy Surge',nature:'Adamant',moves:['Fake Out','Wood Hammer','Grassy Glide','U-turn'],statPoints:null,spreadStatus:'unknown'};
-  const body={kind:'metalab-competitive-evidence',schemaVersion:1,regulation:'M-D',format:'Doubles',retrievedAt:'2026-12-05T12:00:00Z',events:[{id:'synthetic-fixture',title:'Synthetic UI fixture',final:true,teams:[{row:1,placing:1,reference:true,members:Array.from({length:6},()=>member)}]}]};
-  const shared={...body,contentDigest:createHash('sha256').update(JSON.stringify(body)).digest('hex')};
-  const validation={kind:'metalab-evidence-validation',schemaVersion:1,sourceDigest:shared.contentDigest,engineRevision:'7aa073fb2e466ad984fa24619312f87e42543a46',events:[{id:'synthetic-fixture',teams:[{row:1,placing:1,originalReference:true,referenceCandidate:true,level:'competitive-evidence',legality:'legal-completion-found',memberEvidence:Array.from({length:6},()=>({submittedAbility:'Grassy Surge',startingAbility:'Grassy Surge',issues:[]}))}]}]};
+  // Synthetic UI fixture: normalized legal-looking distinct sets; stubbed
+  // legality here tests browser import only, never competitive performance.
+  const {loadCatalogue}=require('../scripts/evidence-catalogue.cjs');
+  const {eventMetadata,normalizeStandings}=require('../scripts/competitive-evidence.cjs');
+  const {share}=require('../scripts/shared-evidence.cjs');
+  const {evaluate}=require('../scripts/validate-evidence.cjs');
+  const cat=loadCatalogue(),date='2026-12-05T12:00:00Z';
+  const event=eventMetadata({id:'synthetic-fixture',name:'Synthetic Regulation M-D event',date:'2026-12-02T18:00:00Z',game:'VGC',format:'M-D',players:1,isPublic:true,decklists:true,finished:true},Date.parse(date));
+  const pokemon=[
+   {species:'Rillaboom',item:'Assault Vest',ability:'Grassy Surge',nature:'Adamant',moves:['Fake Out','Wood Hammer','Grassy Glide','U-turn']},
+   {species:'Heatran',item:'Heatranite',ability:'Flash Fire',nature:'Modest',moves:['Protect','Heat Wave','Earth Power','Magma Storm']},
+   {species:'Ninetales-Alola',item:'Light Clay',ability:'Snow Warning',nature:'Timid',moves:['Protect','Blizzard','Aurora Veil','Encore']},
+   {species:'Gholdengo',item:'Choice Specs',ability:'Good as Gold',nature:'Modest',moves:['Make It Rain','Shadow Ball','Thunderbolt','Trick']},
+   {species:'Garchomp',item:'Garchompite Z',ability:'Rough Skin',nature:'Modest',moves:['Protect','Earth Power','Draco Meteor','Power Gem']},
+   {species:'Regieleki',item:'Life Orb',ability:'Transistor',nature:'Rash',moves:['Protect','Thunderbolt','Volt Switch','Wild Charge']}
+  ];
+  const e=normalizeStandings(event,[{player:'synthetic-fixture',placing:1,record:{wins:3,losses:1,ties:0},decklist:{pokemon}}],cat);
+  assert.equal(e.players[0].usable,true,JSON.stringify(e.players[0]));
+  const shared=share({schemaVersion:1,regulation:'M-D',format:'Doubles',retrievedAt:date,events:[e],ladder:null,errors:[]});
+  const validation=evaluate(shared,cat,()=>[]);
   const dialog=page.getByRole('dialog',{name:'Competitive builds'});
   const loadButton=card=>card.getByRole('button',{name:'Load competitive build',exact:true});
   await cards.a.locator('.lab-species select').selectOption('Rillaboom');
