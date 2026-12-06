@@ -104,6 +104,7 @@ jobs:
           snapshots=("$RUNNER_TEMP"/competitive-evidence/*-shared.json)
           test "${#snapshots[@]}" -eq 1
           node scripts/validate-evidence.cjs "${snapshots[0]}" .research-validator
+          node scripts/track-evidence.cjs "$RUNNER_TEMP/tournament-statistics.json" "${snapshots[0]}"
           node scripts/publish-evidence.cjs promote "${snapshots[0]}" "${snapshots[0]%-shared.json}-validation.json" .competitive-cache/feed.json
       - name: Stage permitted last-known-good competitive feed
         id: competitive-stage
