@@ -1,23 +1,26 @@
 /* Shared browser picker, opened only by explicit user action. */
 (()=>{
 'use strict';
-let builds=[];
+let builds=[],manualOverride=false,feedDigest='',feedTimestamp='',generation=0;
 const api=()=>({exactForm,preMegaName,availableItems,itemForms,abilityOptions,natureName,learnableMoves,moveInfo});
 function option(select,value,label){const o=el('option',label);o.value=value;select.append(o);}
 function field(root,label,control){const l=el('label',label,'lab-field');control.setAttribute('aria-label',label);l.append(control);root.append(l);}
 function open(name,apply){
  if(state.format!=='Doubles')return;
  const initialFormat=state.format;
+ if(!manualOverride&&Date.now()>=Date.parse('2027-01-06T02:00:00Z')){builds=[];feedDigest='';feedTimestamp='';}
  const dialog=document.createElement('dialog');dialog.className='competitive-dialog';dialog.setAttribute('aria-label','Competitive builds');
  const root=el('div');dialog.append(root);document.body.append(dialog);
  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
  root.append(el('h2','Competitive builds'),el('p','M-D tournament sheets · validated evidence, not guaranteed optimal builds.'),btn('Close',()=>dialog.close()));
+ const live=el('p',manualOverride?'Using your local evidence files.':feedTimestamp?'Last validated feed: '+feedTimestamp:'Checking for a validated competitive feed…','notice');root.append(live);
  const importBox=el('details');importBox.open=!builds.length;importBox.append(el('summary','Load validated evidence files'));
- const info=el('p','Download competitive-evidence-qa from the latest successful evidence QA run, extract the ZIP, then choose its matching shared and validation JSON files. Files stay in this browser session. No automatic download or publication.');
+ const info=el('p','Optional local fallback: download competitive-evidence-qa from the latest successful evidence QA run, extract the ZIP, then choose its matching shared and validation JSON files. Files stay in this browser session and override the automatic feed until reload.');
  const link=el('a','Open evidence QA runs');link.href='https://github.com/Diddels/MetaLab/actions/workflows/evidence-check.yml';link.target='_blank';link.rel='noopener noreferrer';
  const files=el('input');files.type='file';files.accept='.json,application/json';files.multiple=true;files.setAttribute('aria-label','Evidence JSON files');
  const status=el('p',builds.length?'Evidence loaded for this session.':'No evidence loaded.','notice');
  const area=el('div');importBox.append(info,link,files,btn('Import evidence',async()=>{
+  const request=++generation;
   try{
    if(files.files.length!==2||Array.from(files.files).some(f=>f.size>20_000_000))throw Error('Choose exactly two JSON files, each under 20 MB.');
    const parsed=await Promise.all(Array.from(files.files,f=>f.text().then(JSON.parse)));
@@ -25,7 +28,8 @@ function open(name,apply){
    if(!shared||!validation)throw Error('Choose the matching shared and validation JSON files.');
    const loaded=await window.MetaLabCompetitiveBuilds.loadFiles(shared,validation);
    if(!loaded.length)throw Error('No accepted final competitive builds found.');
-   builds=loaded;status.textContent=builds.length+' accepted member observations · '+shared.retrievedAt;importBox.open=false;render();
+   if(request!==generation)return;
+   builds=loaded;manualOverride=true;live.textContent='Using your local evidence files.';status.textContent=builds.length+' accepted member observations · '+shared.retrievedAt;importBox.open=false;render();
   }catch(e){status.textContent='Import failed: '+e.message;}
  }),status);root.append(importBox,area);
  function render(){
@@ -66,6 +70,27 @@ function open(name,apply){
   };
  }
  render();dialog.showModal();
+ if(!manualOverride){
+  const request=++generation;
+  (async()=>{
+   try{
+    const response=await fetch('./competitive-feed.json',{cache:'no-store',signal:AbortSignal.timeout(10000)});
+    if(!response.ok)throw Error('Feed unavailable');
+    const raw=await response.text();
+    if(raw.length>20_000_000)throw Error('Feed too large');
+    const feed=JSON.parse(raw);
+    const loaded=await window.MetaLabCompetitiveBuilds.loadFeed(feed,api());
+    if(request!==generation||manualOverride)return;
+    const changed=feedDigest!==feed.contentDigest;
+    builds=loaded;feedDigest=feed.contentDigest;feedTimestamp=feed.retrievedAt;
+    live.textContent='Validated tournament snapshot: '+feedTimestamp+(Date.now()-Date.parse(feedTimestamp)>12*3600*1000?' · Older snapshot (refresh may be delayed).':'');
+    if(dialog.isConnected&&changed){importBox.open=false;render();}
+   }catch{
+    if(request!==generation||manualOverride)return;
+    live.textContent=builds.length?'Refresh unavailable. Using last validated snapshot: '+feedTimestamp:'Automatic competitive feed is not available. You can import local validated evidence below.';
+   }
+  })();
+ }
 }
 window.openCompetitiveBuilds=open;
 })();
