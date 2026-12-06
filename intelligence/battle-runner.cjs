@@ -4,7 +4,10 @@ const { makePolicy } = require('./policies.cjs');
 const { digest } = require('./seeds.cjs');
 
 function simulateGame({ teams, seed, policies, policySeeds, limit = 256 }) {
-  const match = createBattle({ teams, seed });
+  return finishGame(createBattle({ teams, seed }), { policies, policySeeds, limit });
+}
+
+function finishGame(match, {policies, policySeeds, limit = 256}) {
   const players = {};
   const brought = {};
   for (const id of ['p1', 'p2']) players[id] = makePolicy(policies[id], policySeeds[id]);
@@ -53,4 +56,4 @@ function runJob({ a, b, key, pairs, styleOffset = 0, version = 'v1' }) {
   }
   return games;
 }
-module.exports = { simulateGame, play, runJob };
+module.exports = { simulateGame, finishGame, play, runJob };

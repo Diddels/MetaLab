@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "top20"))
 from report import name as original_name, paste, require
 
-DEFAULT = ROOT / "local-results/doubles40-50"
+DEFAULT = ROOT / "local-results/doubles40-paired-items"
 Counter = collections.Counter
 Scores = lambda: collections.defaultdict(Counter)
 
@@ -140,6 +140,12 @@ def run(directory, output):
         attempted[kind] += 1
     builds = set(initial) | {t["variant"] for t in m["retained"]}
     compositions = {composition(archive[t]) for t in builds}
+    if m["version"] >= 2:
+        for key in builds:
+            for s in archive[key]:
+                require(any(p["species"] == s["species"] and p["ability"] == s["ability"] and s["item"] in p["items"]
+                            and sorted(s["moves"]) == sorted(p.get("movesByItem", {}).get(s["item"], p["moves"]))
+                            for p in m["profiles"]), "Item/moveset mismatch")
     require(ranking(chosen)[:48] == ranking({k:chosen[k] for k in qualify}), "Qualification entrants")
     require(ranking(qualify)[:12] == finalists, "Finalists changed after qualification")
     require(len(pairings) == 66 and all(league[t].total()==132 for t in finalists), "Incomplete league")
@@ -182,7 +188,7 @@ def run(directory, output):
         text.append(f"- {row['phase'].capitalize()}, {row['sheets']} complete submitted sheets. [{row['title']}]({row['source']})")
     text += ["", "The 20 additions and their counts among the 266 training sheets were " +
              ", ".join(f"{r['species']} ({r['count']})" for r in m["additions"]) + ".", "",
-             "The field uses offense and Speed for the fast model, and HP and offense for the bulky model. The six-slot teams and set choices form a bounded search. Only one or two moveset profiles per species were available. Roles requiring deliberate setup or partner coordination can be undervalued.", "",
+             "The field uses offense and Speed for the fast model, and HP and offense for the bulky model. The six-slot teams and set choices form a bounded search. Roles requiring deliberate setup or partner coordination can be undervalued.", "",
              "## Held-out matchup matrix", "",
              "Each cell gives wins out of 84. Each row is an independently retained tournament roster. The headers give qualification numbers.", "",
              "| Opponent | " + " | ".join(f"T{numbers[t]}" for t in ordered) + " |",

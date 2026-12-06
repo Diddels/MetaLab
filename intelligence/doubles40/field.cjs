@@ -8,6 +8,7 @@ const { pool: original } = require('../top20/pool.cjs');
 const { teams: smokeTeams } = require('../teams.cjs');
 const { signature } = require('../team-space.cjs');
 const { digest } = require('../seeds.cjs');
+const { ninetalesMoves } = require('./ninetales.cjs');
 const dex = Dex.mod('champions');
 const events = [
   ['6ad8f1978a8383117e3f0c28','Alpensee 86','training'],
@@ -68,7 +69,24 @@ function profileLegal(set) {
   const rest=filler.slice(0,5).map(p=>({...p,item:''}));
   return !validateTeam([set,...rest]).length;
 }
-function buildField() {
+// Preserve the ability, attacking category and complete moveset actually seen with each item.
+function pairObservedItems(profile, samples, allItems = false) {
+  const items = [], movesByItem = {};
+  for (const item of profile.items) {
+    if (!allItems && !dex.items.get(item).isChoice) {
+      items.push(item);
+      continue;
+    }
+    const set = samples.find(s => s.species === profile.species && s.ability === profile.ability &&
+      s.item === item && attackStat(s) === profile.attack && profileLegal(s));
+    if (set) {
+      items.push(item);
+      movesByItem[item] = [...set.moves];
+    }
+  }
+  return {...profile, items, movesByItem};
+}
+function buildField({legacyItems = false} = {}) {
   const counts=new Map(), samples=new Map(), training=[], evaluation=[], metadata=[], skipped=[];
   const trainCompositions=new Set(), evalCompositions=new Set();
   for(const [id,title,phase] of events) {
@@ -99,7 +117,8 @@ function buildField() {
     }
     if(selected!==6) throw Error('Too few eligible sheets for '+title);
   }
-  const profiles=structuredClone(original);
+  const profiles=structuredClone(original).map(p=>legacyItems ? p :
+    pairObservedItems(p,samples.get(dex.species.get(p.species).baseSpecies) || []));
   const families=new Set(profiles.map(p=>dex.species.get(p.species).baseSpecies));
   profiles.find(p=>p.species==='Kingambit').items.push('Chople Berry');
   const additions=[];
@@ -108,10 +127,23 @@ function buildField() {
     if(families.has(family)) continue;
     const sets=samples.get(family)||[], chosen=sets.find(profileLegal);
     if(!chosen) continue;
-    const items=[...new Set(sets.filter(s=>s.species===chosen.species).map(s=>s.item))]
-      .filter(item=>item && profileLegal({...chosen,item})).slice(0,4);
-    if(!items.length) continue;
-    profiles.push({species:chosen.species,ability:chosen.ability,attack:attackStat(chosen),moves:chosen.moves,items});
+    const observed=[...new Set(sets.filter(s=>s.species===chosen.species).map(s=>s.item))].filter(Boolean);
+    const items=legacyItems ? observed.filter(item=>profileLegal({...chosen,item})).slice(0,4) : observed;
+    let profile={species:chosen.species,ability:chosen.ability,attack:attackStat(chosen),moves:chosen.moves,items};
+    if(!legacyItems) {
+      profile=pairObservedItems(profile,sets,true);
+      if(chosen.species==='Ninetales-Alola' && chosen.ability==='Snow Warning') {
+        for(const [item,moves] of Object.entries(ninetalesMoves)) {
+          if(!profileLegal({...chosen,item,moves})) throw Error('Unsupported Ninetales role: '+item);
+        }
+        profile.items=[...new Set([...Object.keys(ninetalesMoves),...profile.items])];
+        Object.assign(profile.movesByItem,structuredClone(ninetalesMoves));
+      }
+      profile.items=profile.items.slice(0,4);
+      profile.movesByItem=Object.fromEntries(profile.items.map(item=>[item,profile.movesByItem[item]]));
+    }
+    if(!profile.items.length) continue;
+    profiles.push(profile);
     additions.push({species:chosen.species,count}); families.add(family);
   }
   if(families.size!==40) throw Error('Expected 40 distinct species families');
@@ -138,4 +170,4 @@ function confirmationField(excluded) {
   return {accepted,skipped};
 }
 if(require.main===module) collect().then(()=>console.log(buildField().additions)).catch(e=>{console.error(e);process.exitCode=1;});
-module.exports={events,collect,buildField,confirmationField};
+module.exports={events,collect,buildField,confirmationField,pairObservedItems};

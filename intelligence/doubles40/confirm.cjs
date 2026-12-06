@@ -6,7 +6,7 @@ const { collect, confirmationField } = require('./field.cjs');
 const { signature } = require('../team-space.cjs');
 const { tally } = require('../team-evaluation.cjs');
 const { battleWorkers } = require('../workers.cjs');
-const dir = path.join(__dirname,'../local-results/doubles40-50');
+const dir = path.join(__dirname,process.argv.includes('--historical')?'../local-results/doubles40-50':'../local-results/doubles40-paired-items');
 const load = name => JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(dir,name+'.json.gz'))));
 
 async function run() {

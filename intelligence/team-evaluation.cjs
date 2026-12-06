@@ -56,7 +56,7 @@ function rosterInterval(deltas, key) {
 }
 
 function compareBuilds({ baseline, candidate, opponents, pairs, key, version = 'v2' }) {
-  if (!['v1','v2'].includes(version)) throw new Error('Unsupported pilot version');
+  if (!['v1','v2','v3'].includes(version)) throw new Error('Unsupported pilot version');
   if (typeof key !== 'string' || !key || !Number.isSafeInteger(pairs) || pairs < 1) {
     throw new Error('Supply a seed namespace and positive integer pair count');
   }

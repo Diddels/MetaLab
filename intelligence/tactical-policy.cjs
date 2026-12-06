@@ -31,6 +31,7 @@ function affinity(attacker, defender) {
 function field(view) {
   const board = { p1: [null,null], p2: [null,null] };
   const tailwind = { p1: false, p2: false };
+  const veil = { p1: false, p2: false };
   let room = false, terrain = '', weather = '', viewTurn = 0;
   for (const line of view.events) {
     const [, event, ident = '', data = '', condition = ''] = line.split('|');
@@ -43,15 +44,18 @@ function field(view) {
       if (board[side]?.[slot]) board[side][slot].hp = fraction(data);
     } else if (event === 'faint') {
       board[side][slot] = null;
+    } else if (event === 'move' && board[side]?.[slot]) {
+      board[side][slot].lastMove = data;
     } else if (event === '-sidestart' || event === '-sideend') {
       if (data.includes('Tailwind')) tailwind[side] = event === '-sidestart';
+      if (data === 'move: Aurora Veil') veil[side] = event === '-sidestart';
     } else if (event === '-fieldstart' || event === '-fieldend') {
       if (ident.includes('Trick Room')) room = event === '-fieldstart';
       if (ident.includes('Terrain')) terrain = event === '-fieldstart' ? ident : '';
     } else if (event === '-weather') weather = ident;
     else if (event === 'turn') viewTurn = Number(ident);
   }
-  return { board, tailwind, room, terrain, weather };
+  return { board, tailwind, veil, room, terrain, weather };
 }
 function fraction(condition) {
   const [a,b] = condition.split(' ')[0].split('/').map(Number);
@@ -76,7 +80,7 @@ function preview(view, actions, random) {
   return choice;
 }
 function makePlayer(seed, style, version = 'v1') {
-  const updated = version === 'v2';
+  const updated = version !== 'v1';
   const random = updated ? pilotRng(seed) : rng(seed);
   return (view, actions) => {
     if (!actions.length) return null;
@@ -111,6 +115,16 @@ function makePlayer(seed, style, version = 'v1') {
       const move = dex.moves.get(view.request.active[slot].moves[Number(which)-1].id);
       if (updated && move.id === 'recharge') return 0;
       const tactical = style === 'control';
+      if (version === 'v3' && (move.id === 'auroraveil' || move.id === 'encore')) {
+        if (dex.items.get(party[slot].item).isChoice) return -50;
+        if (move.id === 'encore') {
+          const previous = foes[Number(target)-1]?.lastMove;
+          return ['Protect','Spiky Shield','Detect','Wide Guard'].includes(previous) ? (tactical ? 114 : 85) : 0;
+        }
+        if (state.veil[id] || !['Snowscape','Hail'].includes(state.weather)) return -50;
+        const remaining = party.filter(p=>!p.condition.endsWith(' fnt')).length;
+        return (tactical ? 53 : 36) + 22 * (remaining - 1);
+      }
       if (move.id === 'tailwind') return state.tailwind[id] || state.room ? -20 : tactical ? 105 : 68;
       if (move.id === 'trickroom') {
         const speed = list => list.reduce((n,t) => n + (t ? species(t.species).baseStats.spe : 0),0);

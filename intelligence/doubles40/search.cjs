@@ -10,8 +10,9 @@ const { kingambitRole } = require('../kingambit-role.cjs');
 const { digest } = require('../seeds.cjs');
 const { pins } = require('../dependencies.cjs');
 const { FORMAT, validateTeam } = require('../engine.cjs');
-const prefix='metalab/40/v1', kinds=['member','item','nature','points','joint'];
-const out=path.join(__dirname,'../local-results/doubles40-50');
+const legacyItems=process.argv.includes('--historical');
+const prefix=legacyItems?'metalab/40/v1':'metalab/40/paired-items/v2', kinds=['member','item','nature','points','joint'];
+const out=path.join(__dirname,legacyItems?'../local-results/doubles40-50':'../local-results/doubles40-paired-items');
 const id=team=>digest(JSON.stringify(team)).slice(0,20);
 function write(name,data) {
   fs.writeFileSync(path.join(out,name+'.json.gz'),zlib.gzipSync(JSON.stringify(data)));
@@ -26,7 +27,7 @@ function rank(rows, contestants) {
 }
 async function run() {
   await collect();
-  const field=buildField(), role=kingambitRole(), archive={};
+  const field=buildField({legacyItems}), role=kingambitRole(), archive={};
   const save=t=>{ const key=id(t); archive[key]=t; return key; };
   const training=field.training.map(t=>({fast:save(t.fast),bulk:save(t.bulk)}));
   const held=field.evaluation.map(t=>({fast:save(t.fast),bulk:save(t.bulk)}));
@@ -100,7 +101,7 @@ async function run() {
     // 12 sheets x two hidden point models x 21 seed pairs (two seats) = 1,008 games per team.
     await stage('holdout',vsPanel(finalists,held.flatMap(t=>[t.fast,t.bulk]),'holdout',21));
     const fn=field.evaluation.map(({fast,bulk,...info})=>({...info,fast:save(fast),bulk:save(bulk)}));
-    write('manifest',{version:1,format:FORMAT,engine:pins.showdown.revision,prefix,anchors,role,profiles:field.profiles,
+    write('manifest',{version:legacyItems?1:2,format:FORMAT,engine:pins.showdown.revision,prefix,anchors,role,profiles:field.profiles,
       additions:field.additions,sources:field.metadata,skippedSheets:field.skipped,training,held:fn,
       initial:initial.map(id),retained,finalists,stages});
   } finally {await workers.close();}

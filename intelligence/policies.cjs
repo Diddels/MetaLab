@@ -22,7 +22,7 @@ function actionScore(action, observation) {
   }, 0);
 }
 function makePolicy(name, seed) {
-  if (/^(control|pressure)-v[12]$/.test(name)) {
+  if (/^(control|pressure)-v[123]$/.test(name)) {
     const [style,version]=name.split('-');
     return require('./tactical-policy.cjs').makePlayer(seed, style, version);
   }

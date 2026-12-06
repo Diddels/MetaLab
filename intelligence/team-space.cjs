@@ -6,6 +6,7 @@ const { validateTeam } = require('./engine.cjs');
 const { rng } = require('./seeds.cjs');
 const items = Dex.mod('champions').items;
 const isMegaStone = name => Boolean(items.get(name).megaStone);
+const movesFor = (profile, item) => profile.movesByItem?.[item] ?? profile.moves;
 const signature = team => team.map(s => s.species).sort().join('|');
 const pick = (list, random) => list[Math.floor(random() * list.length)];
 function shuffle(list, random) {
@@ -39,11 +40,12 @@ function createTeamSpace(profiles) {
   const pool = structuredClone(profiles);
   if (!Array.isArray(pool) || !pool.length || pool.some(p => !p.species || !p.ability || !['atk','spa'].includes(p.attack) || !Array.isArray(p.moves) || !p.moves.length || !Array.isArray(p.items) || !p.items.length)) throw Error('Invalid candidate profiles');
   const profile = set => pool.find(p => p.species === set.species && p.items.includes(set.item) &&
-    p.ability === set.ability && p.moves.length === set.moves.length && p.moves.every(m => set.moves.includes(m)));
+    p.ability === set.ability && movesFor(p,set.item).length === set.moves.length &&
+    movesFor(p,set.item).every(m => set.moves.includes(m)));
   function makeSet(p, occupied, random) {
     const item = pick(p.items.filter(i => !occupied.has(i) && (!isMegaStone(i) || [...occupied].filter(isMegaStone).length < 2)), random);
     if (!item) return null;
-    return { species: p.species, ability: p.ability, level: 50, item, moves: [...p.moves],
+    return { species: p.species, ability: p.ability, level: 50, item, moves: [...movesFor(p,item)],
       nature: pick(natures(p.attack), random), evs: spread(p.attack, random) };
   }
   function canJoin(p, team) {
@@ -96,6 +98,7 @@ function createTeamSpace(profiles) {
         const allowed = p.items.filter(item => !team.some(x => x.item === item) && (!isMegaStone(item) || others.filter(x => isMegaStone(x.item)).length < 2));
         if (!allowed.length) continue;
         s.item = pick(allowed, random);
+        s.moves = [...movesFor(p,s.item)];
       } else if (kind === 'nature') {
         s.nature = pick(natures(p.attack).filter(n => n !== s.nature), random);
       } else if (kind === 'points') {

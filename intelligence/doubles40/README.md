@@ -2,6 +2,8 @@
 
 This experiment searches legal bring-six, choose-four teams in Champions Regulation M-D. It retains the original 20 watchlist species and adds the 20 most frequently registered eligible species families outside that pool in two public tournament snapshots. A family counts once across forms. The original watchlist supplies two different Garchomp profiles. Each added family takes its first validated observed moveset and ability and up to four validated observed items. Tournament frequency chooses the pool. Actual seeded battles select each six and its build.
 
+The published numbers below use the historical generator. It selected a template and pooled eligible items across sheets, which gave Team 9 Choice Specs with Blizzard, Encore, Protect and Aurora Veil. The current generator keeps the item-specific move package during both initial generation and item mutation. The Alolan Ninetales profiles also include two explicit Snow Warning roles, attacking Specs and Light Clay support. Legitimate observed Choice utility sets remain possible.
+
 ## Results
 
 The completed search tested 4,352 builds spanning 4,199 different sixes. All 261,336 scheduled search, league and evaluation games completed, with zero draws or failures in the final run. Team 2 was nominated at 729–279 and reached 775–345 (69.2%) on the 70 additional confirmation sheets. Its 95% opponent-bootstrap interval on confirmation was 63.4–75.0%. Team 11 led confirmation at 783–337. Its paired advantage over Team 2 was +0.7 points, with an interval of −6.2 to +7.1. Team 9 led the league at 88–44. All 792 league traces and an 856-game evaluation sample reproduced locally. Individual simulated games with fixed pilots establish these results for the tested field. Human tournament performance and autonomous policy learning remain unverified.
@@ -10,11 +12,19 @@ The first diagnostic using the earlier pilots encountered 3,009 invalid decision
 
 ## Reproduction
 
-From `intelligence/` with the pinned dependencies installed, run the following commands. The first run downloads public tournament set facts. Each normalized snapshot must match its registered SHA-256. The archive and per-battle ledgers are written under `local-results/doubles40-50/`. The independent Python auditor requires a complete run.
+From `intelligence/` with the pinned dependencies installed, the current search writes under `local-results/doubles40-paired-items/`. The first run downloads public tournament set facts. Each normalized snapshot must match its registered SHA-256.
 
 ```sh
 npm run search:doubles
 npm run report:doubles
+```
+
+To reproduce the published historical study and diagnostic replays, use the historical generator and its own output directory.
+
+```sh
+node doubles40/search.cjs --historical
+node doubles40/confirm.cjs --historical
+python doubles40/report.py --ledger local-results/doubles40-50
 node doubles40/role-study.cjs
 node doubles40/role-team.cjs
 node doubles40/replay-sample.cjs
@@ -24,6 +34,8 @@ node doubles40/replay-league.cjs
 The archive maps stable team hashes to six sets. A game identifies its two teams, seed namespace, within-match pair number, seats, pilot style, ordered four selected by each side, winner, turns and digest of the decision and observation traces. Replay one job by passing both archived teams and the recorded settings to `runJob` in `battle-runner.cjs`. Its deterministic mechanics and pilot seeds are derived from the recorded key. Core mechanics use the pinned Showdown revision in `pins.json`.
 
 ## Registered selection
+
+The focused Team 9 correction is reproducible with `node doubles40/ninetales-study.cjs`. Its two new builds keep Snow Warning, the stat spread, nature and the other five Pokémon fixed. Each faced the same 12 primary evaluation rosters with both hidden point models and swapped seats. An experimental v3 pilot scores Aurora Veil in snow and Encore after certain observed protection moves. The opponent used its frozen v2 pilot in all 6,048 games. The archived and four-attack Specs builds won 742 and 745 of 1,008 games with either pilot. The Light Clay build won 689 with v2 and 699 with v3. Under v3 it established Veil 64 times and attempted Encore zero times. This comparison reused an evaluation panel previously seen by Team 9.
 
 1. Generate 4,096 different legal compositions. Cycle through underrepresented profiles, permit up to two Mega Stones and sample items, natures and 66 Champions stat points. Sixty-four Kingambit teams start with the targeted Chople build. Exclude the training and primary evaluation compositions.
 2. Give every six 50 games against 12 training sheets, using two possible hidden stat allocations and swapped seats. An additional matched pair brings 48 to 50. Use common seeds for all candidates. Break ties in wins plus half draws by stable team identifier.

@@ -36,6 +36,14 @@ The new Kingambit target yields 14 HP / 21 Atk / 31 Def Adamant with Chople Berr
 
 The final audit counted 261,336 completed games, including 1,008 primary and 1,120 confirmation games per finalist. Team 2 led the primary sample at 729–279. Its 775–345 confirmation record passed the 60% benchmark on these modeled opponents with a 95% roster-bootstrap interval of 63.4–75.0%. The primary and confirmation events were distinct from training. Actual tournament or ladder performance remains open.
 
+## Open-sheet tournament lessons and Team 9 correction
+
+Team 9 exposed a source-data defect in hypothetical team generation. An item's moves could be borrowed from another tournament set. The corrected item-specific profiles and matched [Ninetales experiment](../intelligence/doubles40/README.md) keep distinct versions of the search reproducible. The archived six remains the reference for its historical scores.
+
+Two synthetic exercises translate tournament reasoning into mechanics checks. A maximum-Speed Jolly Choice Scarf Basculegion at 20 Atk / 14 Def / 32 Spe survives unboosted, noncritical Sucker Punch and terrain-boosted Grassy Glide from the specified max-Attack opponents at full HP. The independent calculator and 256 seeded positions agree on the distinct noncritical rolls. Run `node tailwind-study.cjs` from `intelligence/` for the response-conditioned, 512-game last-turn Tailwind experiment. Both actions start at the same seeded decision boundary. These exercises use modeled teams and do not reconstruct a tournament game.
+
+The Assault Vest Heatran benchmark in `intelligence/heatran-role.cjs` enumerates speed and special attack trade-offs under guaranteed noncritical Earth Power survival. Against level-50 Modest 32-SpA Choice Specs Regidrago, Timid 11 HP / 3 SpA / 28 SpD / 24 Spe reaches 133 Speed and 153 SpA. The 148–176 HP range leaves at least 1 HP from 177. Specs, Life Orb and unboosted damage endpoints were checked against 128 simulator seeds each. Run `node heatran-role.cjs` from the package directory for the full frontiers.
+
 ## First task: a real, reproducible simulation substrate
 
 1. Inspect upstream Pokémon Showdown simulator and verify the actual format IDs (candidate: gen9championsvgc2026regmd and gen9championsvgc2026regmdbo3), current support for Champions stat points, species, items, Mega Evolution and doubles rules. Inspect source and pin an exact upstream revision or package version; respect licenses. If no compatible build is available, document the missing features, fail closed, and do not silently substitute Scarlet/Violet mechanics. This uses a mechanics dependency, not an external battle AI.
