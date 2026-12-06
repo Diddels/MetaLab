@@ -55,6 +55,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Discover new M-D tournament candidates
+        continue-on-error: true
+        timeout-minutes: 5
+        run: node scripts/discover-evidence.cjs --scheduled
       # Competitive evidence is independent of the existing ranking board.
       # Never publish or restore provider data unless the reviewed policy allows it.
       - name: Check competitive publication policy
