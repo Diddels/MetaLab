@@ -3,9 +3,13 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.MetaLabTournamentSpotlight=api;})(typeof globalThis==='object'?globalThis:this,()=>{
 'use strict';
 const reviewedAt='2026-12-06';
+const sourcePages={
+ '6b101d30ada8eea1c94d7699':{zone:'https://www.pokemon-zone.com/champions/tournaments/metavgc-arena-6-reg-m-d-10/',base:'https://pokebase.app/pokemon-champions/tournaments/6b14a5bc3460bf6cd66ebe06'},
+ '6b0a89e0e0b5cca158bbf696':{zone:'https://www.pokemon-zone.com/champions/tournaments/friday-fight-night-84-50-prize-team-report-m-d/',base:'https://pokebase.app/pokemon-champions/tournaments/6b13c4bd3460bf6cd6613007'}
+};
 const events=[
- {id:'6b101d30ada8eea1c94d7699',title:'MetaVGC Arena #6',providerTitle:'metavgcarena6regmd10',date:'2026-12-05T16:00:00Z',players:114,winner:'Gabeeel',record:'9–2–0',structure:'Best-of-one Swiss; best-of-three top 16',completionPage:1,usage:[['Rillaboom',68],['Heatran',58],['Whimsicott',33]]},
- {id:'6b0a89e0e0b5cca158bbf696',title:'Friday Fight Night #84',providerTitle:'fridayfightnight8450prizeteamreportmd',date:'2026-12-04T23:00:00Z',players:176,winner:'trashstarqueen',record:'11–2–0',structure:'Best-of-three Swiss and top cut',completionPage:1,usage:[['Rillaboom',115],['Heatran',86],['Sneasler',69]]},
+ {id:'6b101d30ada8eea1c94d7699',title:'MetaVGC Arena #6',providerTitle:'metavgcarena6regmd10',date:'2026-12-05T16:00:00Z',players:114,winner:'Gabeeel',record:'9–2',structure:'Best-of-one Swiss; best-of-three top 16',completionPage:1,usage:[['Rillaboom',68],['Heatran',58],['Whimsicott',33]]},
+ {id:'6b0a89e0e0b5cca158bbf696',title:'Friday Fight Night #84',providerTitle:'fridayfightnight8450prizeteamreportmd',date:'2026-12-04T23:00:00Z',players:176,winner:'trashstarqueen',record:'11–2',structure:'Best-of-three Swiss and top cut',completionPage:1,usage:[['Rillaboom',115],['Heatran',86],['Sneasler',69]]},
  {id:'6aff0e979c256f7bbd23ff05',title:'Sitrus-Series #85',providerTitle:'sitrusserieschampionsmd85',date:'2026-12-02T23:00:00Z',players:150,winner:'YamhVGC',record:null,structure:'Best-of-three Swiss and top cut',completionPage:2,usage:[]},
  {id:'6ad7442e8a8383117e3efee1',title:'London Corviknights #24',providerTitle:'londoncorviknightsvgcweeklytour24regmd',date:'2026-12-03T18:30:00Z',players:38,winner:'Jackson C',record:null,structure:'Best-of-three Swiss',completionPage:1,usage:[]},
  {id:'6b0b8345e0b5cca158bbfe37',title:'Covert Cloak Champions #1',providerTitle:'covertcloakchampions1',date:'2026-12-04T15:30:00Z',players:151,winner:'lorcylovesyou',record:null,structure:'Best-of-three Swiss and top cut',completionPage:1,usage:[]},
@@ -35,12 +39,12 @@ function render(root,format){
    for(const [name,count] of e.usage){const row=el('div',null,'tournament-usage-row'),bar=el('span',null,'tournament-usage-bar'),fill=el('i');fill.style.width=(100*count/e.players)+'%';bar.append(fill);row.append(el('span',name),bar,el('strong',(100*count/e.players).toFixed(1)+'%'));box.append(row);}
    box.append(el('small','Share of '+e.players+' entrants in this event, not ladder usage.'));
   }
-  const links=el('div',null,'tournament-links');links.append(link(e,'details','Event details'),link(e,'standings','Results'),link(e,'metagame','Metagame'));box.append(links);return box;
+  const links=el('div',null,'tournament-links');links.append(link(e,'details','Event details'),link(e,'standings','Results'),link(e,'metagame','Metagame'));for(const [key,label] of [['zone','Pokémon Zone'],['base','PokéBase']]){const href=sourcePages[e.id]?.[key];if(href){const a=el('a',label);a.href=href;a.target='_blank';a.rel='noopener noreferrer';links.append(a);}}box.append(links);return box;
  }
  root.append(card(latest,'LATEST REVIEWED LARGE EVENT'));
  if(largest.id!==latest.id)root.append(card(largest,'LARGEST REVIEWED EVENT'));
  const more=el('details');more.append(el('summary','Browse reviewed tournament history ('+all.length+')'));
- for(const e of all){const row=el('div',null,'tournament-history-row');row.append(link(e,'details',e.title),el('small',date(e)+' · '+e.players+' players'));more.append(row);}root.append(more,el('small','Source: Limitless Play. Curated snapshot; not a claim of exhaustive coverage. Team-sheet ingestion and publication are separately validated.'));
+ for(const e of all){const row=el('div',null,'tournament-history-row');row.append(link(e,'details',e.title),el('small',date(e)+' · '+e.players+' players'));more.append(row);}root.append(more,el('small','Sources: Limitless Play, Pokémon Zone and PokéBase. Curated snapshot; not a claim of exhaustive coverage. Team-sheet ingestion and publication are separately validated.'));
 }
 return {events,reviewedAt,featured,render};
 });
