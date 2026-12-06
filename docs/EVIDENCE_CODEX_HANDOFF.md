@@ -40,3 +40,37 @@ The site may show a curated spotlight, winner/record and small source-linked eve
 - Both websites report the same Limitless events in many cases. Match the upstream Limitless event ID rather than treating PokéBase's distinct event IDs or Pokémon Zone slugs as extra entrants. For the two featured tournaments, see the sourcePages mapping in site/tournament-spotlight.js. Do not sum overlapping provider counts.
 - Authorized underlying Limitless API collection and the paired shared/validation contract remain the current machine-readable path. `node scripts/track-evidence.cjs OUT.json SNAPSHOT-shared.json [...]` generates local/QA statistics for each latest unique completed event and an aggregate, with separate reviewed Top 20 distributions. Includes species usage, form, items, moves, nature, starting ability, explicitly published SP, and joint packages. Denominators are accepted teams or members with known fields, not every entrant or the ranked ladder. Retain the original dated snapshots separately for future longitudinal work. Report partial coverage and missing points. This report is not a permanent archive or public feed.
 - Include this tracking report and the original source-linked inputs in the complete local handoff package when authorized. Never export private replay files to public GitHub. Do not train on a mixture of simulated and real observations without provenance and separate evaluation cohorts.
+
+
+## Preview 8.4 — spotlight rotation, archive, and PokéBase intake
+
+The Pages workflow can now derive a compact, checksummed tournament summary from its fully validated competitive feed. It stages that summary only when the existing publication permission gate is open. The Stats panel requests the same-origin summary and selects the two most recent reviewed large events (100+ entrants, or the latest available reviewed events when fewer qualify). Usage in the dynamic panel is among accepted teams, explicitly not all entrants or the ranked ladder. Existing source-reviewed editorial cards remain the fallback when the feed is absent, expired, forbidden, or corrupt. A transient outage retains the last valid session summary with its timestamp; a removed/forbidden feed clears it. Winners' public names only carry over from matching editorial records, and winning compositions are shown only when the sole first-place sheet was accepted. This does not auto-approve unreviewed tournaments, and the publication policy remains disabled.
+
+### Persistent local archive
+
+Use a persistent private folder **outside the GitHub checkout**, on a filesystem that supports hard links. The archive is append-only, with separate immutable content-addressed records for paired shared/validation snapshots and permission receipts. Identical pairs are a no-op, later observations are separate historical versions, and modified files fail integrity checks. Statistics select the latest unique event snapshots rather than counting repeated standings as new entrants. The archive records partial and quarantined observations too; accepted statistics remain separate. This is a local storage foundation, not a provisioned hosted database, backup service, or automatic remote writer. Protect the directory, maintain backups and obey the providers' retention/deletion terms.
+
+```sh
+node scripts/archive-evidence.cjs add ARCHIVE_DIR SNAPSHOT-shared.json SNAPSHOT-validation.json PERMISSION.json
+node scripts/archive-evidence.cjs index ARCHIVE_DIR
+node scripts/archive-evidence.cjs stats ARCHIVE_DIR OUTSIDE_REPO_STATS.json
+```
+
+The local permission file uses schemaVersion 1, source "Limitless", localStorageConfirmed and researchUseConfirmed (both true only after actual confirmation), and a permissionReference. If the original paired shared snapshot includes MetaRoll ladder data, include a separate permission record for source "MetaRoll" in additionalSources. No example or test grants permission. Never commit permission correspondence or credentials. Automated long-term remote storage is pending an approved location, access control, and retention policy.
+
+### PokéBase local import contract
+
+The public tournament listing at https://pokebase.app/pokemon-champions/tournaments supplies useful event and build references; an authorized machine-readable export interface has not been verified. Do not scrape it or invent undocumented endpoints. Once we have permission and a supplied export, normalize its contents to our own schema, **not an asserted native PokéBase API**:
+
+- Envelope: schemaVersion 1, kind "metalab-pokebase-export", source "PokéBase", regulation "M-D", format "Doubles", retrievedAt, records.
+- Records: recordId, sourceURL (HTTPS PokéBase Champions page), observationType ("published-build" or "tournament-member"), species, item, ability, nature, four moves, spreadStatus ("published" or "unknown"), statPointUnit ("champions-sp" for known points), statPoints (six explicitly published values in HP/Atk/Def/SpA/SpD/Spe order or named stats; null for unknown).
+- For tournament-member only, target contains the upstream Limitless eventId, exact archived sourceDigest, row, member (1–6), and matchEvidence describing verified identity. Set similarity alone is not evidence that the spread belongs to the same tournament entrant.
+- Independent builds remain separate from tournament populations; modeled spreads, ambiguous EV units, incomplete/unsupported sets, conflicting moves and duplicate targets do not qualify. Preserve unsupported inputs separately pending review.
+
+```sh
+node scripts/import-pokebase-evidence.cjs ARCHIVE_DIR LOCAL_EXPORT.json PERMISSION.json
+```
+
+The permission record uses source "PokéBase" and the same explicit local storage/research authorization fields. Import produces immutable local supplements and proposed exact-match review results, not changes to original tournament observations. Confirm source identity and revalidate the complete six with the pinned engine before any promotion. No automatically merged spread, no fabricated points, no website publication and no new counted entrant. Both AIs should consume approved, provenance-preserving data and keep their original evaluation splits frozen.
+
+QA uses clearly synthetic permission records and export fixtures. Live QA derives the summary from the existing authorized collection path; no live PokéBase collection or real permission-enabled deployment is claimed.
