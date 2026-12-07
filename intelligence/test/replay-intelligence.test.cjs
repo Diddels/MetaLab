@@ -63,6 +63,25 @@ test('separates singles and rejects incoherent game types, private split logs an
   assert.throws(() => parseReplay(battle(['|turn|2', '|turn|1'])), /chronology/);
 });
 
+test('does not combine an orphan series link with an orphan game number', () => {
+  const parsed = parseReplay(battle([
+    '|uhtml|bestof|<a href="/game-bestof3-gen9championsvgc2026regmdbo3-54321">Series</a>',
+    '|uhtml|bestof|<span>Game 2</span>',
+    '|turn|1'
+  ]));
+  assert.equal(parsed.source.linkage, 'ambiguous');
+  assert.equal(parsed.source.seriesId, null);
+});
+
+test('rejects a conflicting protocol game type and gates Pledge move order', () => {
+  assert.throws(() => parseReplay(battle(['|gametype|singles', '|turn|1'])), /coherent .* log/);
+  const parsed = parseReplay(battle([
+    '|turn|1', '|move|p2a: Synthetic label B|Iron Head|p1a: Synthetic label A',
+    '|move|p1b: Synthetic partner A|Grass Pledge|p2a: Synthetic label B'
+  ]));
+  assert.equal(parsed.derived.order[0].reason, 'order-context-changed');
+});
+
 test('retains the state before each action while later HP, items, ability, boosts and field conditions change', () => {
   const parsed = parseReplay(battle([
     '|turn|1', '|-weather|RainDance', '|-fieldstart|move: Electric Terrain',

@@ -16,7 +16,7 @@ const PASSIVE_TAGS = new Set(['', 'player', 'gen', 'tier', 'rated', 'rule', 'pok
   'start', 'win', 'tie', '-resisted', '-supereffective', '-miss', '-fail', '-immune', '-notarget',
   '-hint', '-message', '-singleturn']);
 const ORDER_EFFECTS = new Set(['quickclaw', 'custapberry', 'quickdraw', 'afteryou', 'quash',
-  'stall', 'laggingtail', 'fullincense', 'round', 'pledge', 'instruct', 'dancer']);
+  'stall', 'laggingtail', 'fullincense', 'round', 'pledge', 'firepledge', 'grasspledge', 'waterpledge', 'instruct', 'dancer']);
 const HOLDING_ITEMS = new Set(['', 'assaultvest', 'choicespecs', 'choiceband', 'focussash',
   'lifeorb', 'lightclay', 'sitrusberry', 'chopleberry', 'shucaberry', 'lumberry', 'leftovers',
   'rockyhelmet', 'covertcloak', 'safetygoggles', 'mysticwater', 'miracleseed', 'softsand',
@@ -41,13 +41,21 @@ function seriesMetadata(lines, format, gameId) {
   if (format !== BO3) return { seriesId: null, gameIndex: null, linkage: 'not-applicable' };
   const rooms = new Set();
   const indices = new Set();
+  let pairedMarker = false;
   for (const line of lines.filter(line => line.startsWith('|uhtml|bestof|'))) {
+    let hasRoom = false;
+    let hasIndex = false;
     for (const found of line.matchAll(/href=["']\/(game-bestof3-gen9championsvgc2026regmdbo3-\d+)(?:-[a-z0-9]+)?["']/gi)) {
       rooms.add(found[1].toLowerCase());
+      hasRoom = true;
     }
-    for (const found of line.replace(/<[^>]*>/g, ' ').matchAll(/\bGame\s+([1-3])\b/gi)) indices.add(Number(found[1]));
+    for (const found of line.replace(/<[^>]*>/g, ' ').matchAll(/\bGame\s+([1-3])\b/gi)) {
+      indices.add(Number(found[1]));
+      hasIndex = true;
+    }
+    pairedMarker ||= hasRoom && hasIndex;
   }
-  if (rooms.size !== 1 || indices.size !== 1 || [...rooms][0].endsWith('-' + gameId)) {
+  if (!pairedMarker || rooms.size !== 1 || indices.size !== 1 || [...rooms][0].endsWith('-' + gameId)) {
     return { seriesId: null, gameIndex: null, linkage: rooms.size || indices.size ? 'ambiguous' : 'missing' };
   }
   return { seriesId: [...rooms][0], gameIndex: [...indices][0], linkage: 'protocol-room' };
@@ -109,7 +117,8 @@ function parseReplay(bytes) {
   }
   const lines = data.log.split(/\r?\n/);
   const gameType = format === SINGLES ? 'singles' : 'doubles';
-  if (!lines.includes('|gametype|' + gameType) || lines.some(line => line.startsWith('|split|'))) {
+  const gameTypes = new Set(lines.filter(line => line.startsWith('|gametype|')));
+  if (gameTypes.size !== 1 || !gameTypes.has('|gametype|' + gameType) || lines.some(line => line.startsWith('|split|'))) {
     throw TypeError('Replay must contain a coherent public Champions battle log');
   }
   const source = { kind: 'showdown-replay', digest, format, gameType, gameId: id[1],
