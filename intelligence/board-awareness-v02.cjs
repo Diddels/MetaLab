@@ -7,8 +7,8 @@ const { Dex } = require(path.join(verifiedRoot('showdown'), 'dist/sim'));
 const dex = Dex.mod('champions');
 const shield = new Set(['protect', 'detect', 'spikyshield', 'kingsshield', 'silktrap', 'burningbulwark']);
 const stableAbility = new Set(['armortail','cursedbody','clearbody','intimidate','lightningrod','liquidvoice',
-  'levitate','roughskin','grassySurge'.toLowerCase(),'prankster','flashfire','adaptability','overgrow']);
-const stableItem = new Set(['','focussash','miracleSeed'.toLowerCase(),'rockyhelmet','sitrusberry','mysticwater',
+  'levitate','roughskin','grassysurge','prankster','flashfire','adaptability','overgrow']);
+const stableItem = new Set(['','focussash','miracleseed','rockyhelmet','sitrusberry','mysticwater',
   'assaultvest','lifeorb','charcoal','leftovers','shucaberry','metalcoat','softsand','spelltag','clearamulet']);
 const modes = ['partner','survival','position','denial','combined'];
 
@@ -56,7 +56,7 @@ function residualKO(member, weather) {
   // Sandstorm and burn are deterministic at the end of the current turn if they persist.
   const sand = weather === 'Sandstorm' && !mon.types.some(type => ['Rock','Ground','Steel'].includes(type)) &&
     !['sandrush','sandforce','sandveil','overcoat'].includes(member.ability);
-  return hp <= Math.floor(max / 16) && (status === 'brn' || sand);
+  return hp <= Math.floor(max / 16) && ((status === 'brn' && member.ability !== 'heatproof') || sand);
 }
 
 function minimumSpeed(mon, set) {
@@ -76,20 +76,23 @@ function makeV02(mode, seed) {
   const anchor = makePolicy(BASELINE, seed);
   const partner = makeBoardAwareness(seed, ['partner']);
   const denial = makeBoardAwareness(seed, ['denial']);
+  if (mode === 'partner') return partner;
   return (view, actions) => {
     const reference = anchor(view, actions);
+    // Keep each seeded reference at the same decision index, including preview and forced switches.
+    const partnerAction = ['survival','combined'].includes(mode) ? partner(view,actions) : reference;
+    const denialAction = ['denial','combined'].includes(mode) ? denial(view,actions) : reference;
     if (!reference || !view.request?.active || view.request.forceSwitch || actions.length < 2) return reference;
-    if (mode === 'partner') return partner(view, actions);
     const state = viewState(view);
     let candidate = reference;
     if (mode === 'survival' || mode === 'combined') {
-      candidate = partner(view, actions);
+      candidate = partnerAction;
       if ([0,1].some(slot => shield.has(decode(view,candidate,slot).move?.id) &&
           !shield.has(decode(view,reference,slot).move?.id) &&
           residualKO(view.request.side.pokemon[slot], state.weather))) candidate = reference;
     }
     if (mode === 'denial' || mode === 'combined') {
-      const alternative = denial(view, actions);
+      const alternative = denialAction;
       // Retain legal priority avoidance. A visible setter alone cannot justify trading away an attack.
       if (candidate === reference && ![0,1].some(slot => decode(view,alternative,slot).move?.id === 'fakeout' &&
           decode(view,reference,slot).move?.id !== 'fakeout')) candidate = alternative;
