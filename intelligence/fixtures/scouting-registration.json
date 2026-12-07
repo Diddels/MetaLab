@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "baseline": "control-v3",
+  "opponents": [
+    "control-v3",
+    "pressure-v3"
+  ],
+  "engine": "7aa073fb2e466ad984fa24619312f87e42543a46",
+  "hashes": {
+    "engine.cjs": "2833eccf0df476014fad143900be5462fdde64428823e68fc0441be4bc4425ab",
+    "policies.cjs": "2f07e466e73293a34f3308fdd3da9c38e57982da0c93d0f258fa9a8648ecb5b2",
+    "tactical-policy.cjs": "51964e5b8f5a3c6b3b5968d26e10fb69fad8211f6b583ca49ac6bc4086927394",
+    "seeds.cjs": "7d481c1e1318c0c2b897da5adbeff1aa5b1e86a5d781252a210c9c24a35dce47",
+    "battle-runner.cjs": "1ca8a622c5f1cbeff9901ae23522ec4be7a0d471b81bb29577e80877a5fd0837",
+    "scouting-fixtures.cjs": "1cecac8e0e88125700f5a58291b5eb213e035e9641bb5179d62d5aa4bca5931e",
+    "board-awareness.cjs": "8dcecfe3e8635a5e6d5ed0b16839d55453a0b57409de17f1a23199bd6a96e71a",
+    "scouting-runner.cjs": "c916aabdff97b62d95ab7f87fcaaa08b2478d320949777fc7b8c22e88e93c037"
+  },
+  "limit": 192,
+  "planDigests": {
+    "partner": "fc88beb18889503c62f55a12181706a41de67c546d3a3481a69670721cfa56c5",
+    "position": "b0f19df749d183f48d0a8381f5a602467fc0f4b07948f961b7298f4b0acb6cb4",
+    "speed": "00b24f02837a15d34904f73a522f8908c4aeee0573978f87c3858c1de7ed6efc",
+    "denial": "e4bcddaa075ac657cfc61f2f58112154901d21751a5a0f78e15ecc4d647df08b",
+    "combined": "9d79d77f48857009361c3a283561b65f6a5a44011dd24ba13d019512cc75e3ec",
+    "holdout": "60e712de6baae82cb32322f4bb622fd9e86c2a50ce5de44ed9268d54f85c8ee5",
+    "interventions": "fac3907ffee93cdeb3f8688ab3ded68e15cc9e0c13f464a6bbd1c8626069c389",
+    "baseline-repeat": "48d736631244decff29c8bf4be46582dfcd91fa1c0881e0bb5f35ac67fe63f41"
+  },
+  "syntheticRosters": {
+    "development": 13,
+    "holdout": 13
+  }
+}

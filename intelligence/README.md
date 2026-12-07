@@ -52,3 +52,6 @@ The reference matrix has no direct cartridge damage captures. Its numerical cove
 ## Replay Stat Point estimation
 
 The research package provides a deterministic solver for normalized M-D doubles observations. See the [Stat Point estimator contract](STAT_POINT_ESTIMATOR.md) for supported evidence, output fields and validation.
+## Scouting counterfactuals
+
+[Board Awareness v0.1](SCOUTING_COUNTERFACTUAL_RESULTS.md) records the seven controlled Battle AI scenarios, registered comparison results and reproduction commands.
