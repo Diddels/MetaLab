@@ -16,8 +16,8 @@ function speedRange(actor, modifiers) {
   ];
 }
 
-function evaluateReplay(bytes) {
-  const parsed = parseReplay(bytes);
+function evaluateReplay(bytes, options) {
+  const parsed = parseReplay(bytes, options);
   const { source, derived } = parsed;
   if (source.gameType !== 'doubles') {
     return { schemaVersion: 1, kind: 'metalab-replay-evaluation', source,
@@ -53,7 +53,8 @@ function evaluateReplay(bytes) {
     const hp = target.hp;
     if (hp.unit === 'fainted') continue;
     if (hp.unit !== 'exact') {
-      add('max-hp', [eventId], 'inconclusive', 'percentage-does-not-establish-max-hp');
+      add('max-hp', [eventId], 'inconclusive', hp.unit === 'unverified-hp'
+        ? 'public-hp-unit-unverified' : 'percentage-does-not-establish-max-hp');
     } else if (target.level !== LEVEL || target.volatiles.length || unresolvedState || !knownSpecies(target.form)) {
       add('max-hp', [eventId], 'unsupported', 'active-form-or-level-unresolved');
     } else {

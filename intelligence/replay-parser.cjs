@@ -17,6 +17,7 @@ const PASSIVE_TAGS = new Set(['', 'player', 'gen', 'tier', 'rated', 'rule', 'pok
   '-hint', '-message', '-singleturn']);
 const ORDER_EFFECTS = new Set(['quickclaw', 'custapberry', 'quickdraw', 'afteryou', 'quash',
   'stall', 'laggingtail', 'fullincense', 'round', 'pledge', 'firepledge', 'grasspledge', 'waterpledge', 'instruct', 'dancer']);
+const UNTRACKED_SWAPS = new Set(['speedswap', 'skillswap', 'powersplit', 'guardsplit']);
 const HOLDING_ITEMS = new Set(['', 'assaultvest', 'choicespecs', 'choiceband', 'focussash',
   'lifeorb', 'lightclay', 'sitrusberry', 'chopleberry', 'shucaberry', 'lumberry', 'leftovers',
   'rockyhelmet', 'covertcloak', 'safetygoggles', 'mysticwater', 'miracleseed', 'softsand',
@@ -61,13 +62,16 @@ function seriesMetadata(lines, format, gameId) {
   return { seriesId: [...rooms][0], gameIndex: [...indices][0], linkage: 'protocol-room' };
 }
 
-function readHP(raw) {
+function readHP(raw, synthetic) {
   if (raw === '0 fnt') return { unit: 'fainted', value: 0 };
   const value = /^(\d+)\/(\d+)([rgy])?(?:\s+([a-z]+))?$/.exec(raw ?? '');
   if (!value) return null;
   const hp = Number(value[1]);
   const max = Number(value[2]);
   if (!Number.isSafeInteger(hp) || !Number.isSafeInteger(max) || max < 1 || hp > max) return null;
+  if (max !== 100 && !synthetic) return {
+    unit: 'unverified-hp', value: hp > 0 ? 1 : 0, status: value[4] ?? null
+  };
   return { unit: max === 100 ? 'showdown-percent' : 'exact', value: hp, ...(max === 100 ? {} : { max }),
     color: value[3] ?? null, status: value[4] ?? null };
 }
@@ -101,11 +105,13 @@ function speedState(actor, state) {
   const item = dex.items.get(actor.item);
   return SPEED_NEUTRAL_ABILITIES.has(toID(actor.ability)) &&
     (HOLDING_ITEMS.has(toID(actor.item)) || !!item.megaStone) &&
-    state.field.every(effect => effect === 'trickroom');
+    state.field.every(effect => effect === 'trickroom') &&
+    !state.sides[actor.side].some(effect => effect === 'grasspledge' || effect === 'swamp');
 }
 
-function parseReplay(bytes) {
+function parseReplay(bytes, { synthetic = false } = {}) {
   if (!Buffer.isBuffer(bytes) && typeof bytes !== 'string') throw TypeError('Expected original UTF-8 replay JSON');
+  if (typeof synthetic !== 'boolean') throw TypeError('Expected a boolean synthetic trace flag');
   const digest = createHash('sha256').update(bytes).digest('hex');
   let data;
   try { data = JSON.parse(String(bytes).replace(/^\uFEFF/, '')); }
@@ -121,7 +127,7 @@ function parseReplay(bytes) {
   if (gameTypes.size !== 1 || !gameTypes.has('|gametype|' + gameType) || lines.some(line => line.startsWith('|split|'))) {
     throw TypeError('Replay must contain a coherent public Champions battle log');
   }
-  const source = { kind: 'showdown-replay', digest, format, gameType, gameId: id[1],
+  const source = { kind: synthetic ? 'synthetic' : 'showdown-replay', digest, format, gameType, gameId: id[1],
     ...seriesMetadata(lines, format, id[1]) };
   const observed = [];
   const order = [];
@@ -218,7 +224,7 @@ function parseReplay(bytes) {
       const found = /^(p[12][ab]): (.+)$/.exec(arg ?? '');
       const [rawForm, ...details] = (value ?? '').split(', ');
       const form = identified(dex.species, rawForm);
-      const hp = readHP(extra);
+      const hp = readHP(extra, synthetic);
       if (!found || !form || !hp) { invalidate('unresolved-switch'); break; }
       const [, slot, label] = found;
       const side = sideOf(slot);
@@ -328,7 +334,7 @@ function parseReplay(bytes) {
       break;
     case '-damage': case '-heal': case 'faint': {
       const actor = actorAt(arg);
-      const hp = tag === 'faint' ? readHP('0 fnt') : readHP(value);
+      const hp = tag === 'faint' ? readHP('0 fnt', synthetic) : readHP(value, synthetic);
       if (!actor || !hp) { invalidate('unresolved-hp'); break; }
       const before = actor.hp;
       actor.hp = hp;
@@ -352,6 +358,7 @@ function parseReplay(bytes) {
       const effect = effectID(value);
       if (tag !== '-activate' || ORDER_EFFECTS.has(effect) || !['protect', 'substitute'].includes(effect)) revision++;
       if (ORDER_EFFECTS.has(effect) || tag === '-prepare') blockedTurns.add(turn);
+      if (tag === '-activate' && UNTRACKED_SWAPS.has(effect)) invalidate('untracked-persistent-modifier');
       emit('activation', { actorId: actorAt(arg)?.id ?? null, effect, tag });
       break;
     }

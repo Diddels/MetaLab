@@ -155,13 +155,43 @@ test('a missing turn keeps subsequent order unresolved', () => {
   assert.equal(parsed.derived.order[0].reason, 'order-context-changed');
 });
 
+test('plain public JSON cannot disclose synthetic or player-channel max HP', () => {
+  const bytes = battle(['|turn|1', '|-damage|p1a: Synthetic label A|133/197']);
+  const publicReplay = parseReplay(bytes);
+  const syntheticTrace = parseReplay(bytes, { synthetic: true });
+  assert.equal(publicReplay.source.kind, 'showdown-replay');
+  assert.equal(syntheticTrace.source.kind, 'synthetic');
+  const last = replay => replay.derived.hpReadings.at(-1).target.hp;
+  assert.deepEqual(last(publicReplay), { unit: 'unverified-hp', value: 1, status: null });
+  assert.equal(last(syntheticTrace).max, 197);
+  assert.ok(evaluateReplay(bytes).observations.some(observation => observation.reason === 'public-hp-unit-unverified'));
+  assert.equal(evaluateReplay(bytes).estimates.length, 0);
+});
+
+test('does not use later ordinary moves after untracked swaps or under the Grass Pledge swamp', () => {
+  const attacks = [
+    '|move|p1a: Synthetic label A|Dragon Claw|p2a: Synthetic label B',
+    '|move|p2a: Synthetic label B|Iron Head|p1a: Synthetic label A'
+  ];
+  assert.equal(parseReplay(battle(['|turn|1', ...attacks])).derived.order[0].reason, null);
+  for (const effect of ['Skill Swap', 'move: Speed Swap']) {
+    const parsed = parseReplay(battle(['|turn|1', '|-activate|p1b: Synthetic partner A|' + effect,
+      '|turn|2', ...attacks]));
+    assert.ok(parsed.issues.some(issue => issue.reason === 'untracked-persistent-modifier'));
+    assert.equal(parsed.derived.order[0].reason, 'order-context-changed');
+  }
+  const parsed = parseReplay(battle(['|turn|1', '|-sidestart|p1: unused-test-a|move: Grass Pledge',
+    '|turn|2', ...attacks, '|-sideend|p1: unused-test-a|move: Grass Pledge', '|turn|3', ...attacks]));
+  assert.deepEqual(parsed.derived.order.map(pair => pair.reason), ['effective-speed-unresolved', null]);
+});
+
 test('a known spread survives automatic extraction from a complete pinned simulator trace', () => {
   const roster = teams();
   const match = scenario('2634', '4351', roster);
   match.step({ p1: 'move 2 1, move 4', p2: 'move 3 1, move 4' });
   const events = match.observe('p2').events.slice();
   events.splice(1, 0, '|showteam|p1|' + pack(roster.p1), '|showteam|p2|' + pack(roster.p2));
-  const evaluated = evaluateReplay(showdown(events, FORMAT));
+  const evaluated = evaluateReplay(showdown(events, FORMAT), { synthetic: true });
   const metagross = evaluated.estimates.find(entry => entry.form === 'Metagross');
   assert.ok(metagross);
   assert.deepEqual(metagross.estimate.statPointRanges.hp, [32, 32]);
@@ -193,7 +223,7 @@ test('pinned Tailwind and Trick Room turns both generate the correct normalized 
   assert.deepEqual(eligible.map(({ first, second }) => [first.user.form, second.user.form]), [
     ['Garchomp', 'Gengar'], ['Gengar', 'Garchomp']
   ]);
-  const row = evaluateReplay(bytes).estimates.find(entry => entry.form === 'Garchomp');
+  const row = evaluateReplay(bytes, { synthetic: true }).estimates.find(entry => entry.form === 'Garchomp');
   const { input, options } = row.estimate.reproduction;
   assert.ok(input.observations.some(observation => observation.kind === 'raw-stat'));
   const orderRows = input.observations.filter(observation => observation.kind === 'move-order');

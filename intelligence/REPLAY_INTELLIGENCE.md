@@ -1,5 +1,9 @@
 # Replay Intelligence v0.2
 
+Public replay evaluation accepts percent HP. Other HP encodings are classified as unverified, and the parser discards their numeric payload. For known simulator fixtures, explicitly pass `{ synthetic: true }` to either replay entry point. Such traces retain exact HP, with synthetic provenance. Split logs are rejected in both modes.
+
+The order gate excludes both sides of comparisons involving a Grass Pledge swamp while it persists. An unmodeled successful Skill Swap, Speed Swap, Power Split or Guard Split leaves later state unresolved. The current parser lacks the attribution and expiry needed to resume confidence after these changes.
+
 ## Interfaces
 
 `parseReplay(bytes)` reads the original Showdown replay JSON for Champions M-D doubles or Battle Stadium Singles. It verifies the format and game type, hashes the exact input bytes, and keeps distinct `observed` protocol events and `derived` action state. BO3 game indices and series IDs come from the explicit Showdown room marker. Missing or conflicting markers remain unresolved. The output is versioned and local. It omits passwords, access tokens, player names and in-battle aliases, and retains canonical replay and series IDs for local linking.
