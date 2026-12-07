@@ -20,6 +20,11 @@ function statValue(species, nature, stat, points) {
   return battle.statModify(species.baseStats, { nature, level: LEVEL, evs: { [stat]: points } }, stat);
 }
 
+function modifiedSpeed(raw, { stage, tailwind }) {
+  const atStage = stage >= 0 ? Math.floor(raw * (2 + stage) / 2) : Math.floor(raw * 2 / (2 - stage));
+  return atStage * (tailwind ? 2 : 1);
+}
+
 function integer(value, min, max) {
   return Number.isInteger(value) && value >= min && value <= max;
 }
@@ -43,4 +48,4 @@ function knownSpecies(name) {
   return species;
 }
 
-module.exports = { STATS, LEVEL, CAP, BUDGET, dex, statValue, integer, pair, record, knownSpecies };
+module.exports = { STATS, LEVEL, CAP, BUDGET, dex, statValue, modifiedSpeed, integer, pair, record, knownSpecies };
