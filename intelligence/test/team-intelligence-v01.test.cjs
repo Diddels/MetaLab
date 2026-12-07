@@ -33,7 +33,7 @@ test('panel intake rejects disputed, unauthorized, mis-hashed and overlapping re
   assert.throws(()=>preparePanel(manifest,new Map([[event.id,Buffer.from('[]')]]),[]),/digest mismatch/);
   const unauthorized={...event,permission:{confirmed:false}};
   assert.throws(()=>preparePanel({...manifest,events:[unauthorized]},sources,[]),/source permission/);
-  const indigo={...event,id:'6b0ae445ada8eea1c94d4ca6'};
+  const indigo={...event,id:'6B0AE445ADA8EEA1C94D4CA6'};
   assert.throws(()=>preparePanel({...manifest,events:[indigo]},sources,[]),/Disputed/);
 });
 

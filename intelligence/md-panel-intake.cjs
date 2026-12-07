@@ -14,7 +14,8 @@ function preparePanel(manifest, sources, excluded) {
   const seen = new Set(excluded.map(composition));
   const events = new Set(), series = new Set(), panel = [];
   for (const event of manifest.events) {
-    if (!TOKEN.test(event.id ?? '') || event.id === DISPUTED_INDIGO || events.has(event.id)) {
+    const eventKey = typeof event.id === 'string' ? event.id.toLowerCase() : '';
+    if (!TOKEN.test(eventKey) || eventKey === DISPUTED_INDIGO || events.has(eventKey)) {
       throw Error('Disputed, invalid, or repeated event identifier');
     }
     if (event.format !== FORMAT || event.openSheets !== true || event.bestOf !== 3 ||
@@ -27,16 +28,17 @@ function preparePanel(manifest, sources, excluded) {
     if (!Buffer.isBuffer(bytes) || !HEX.test(event.sha256) || digest(bytes) !== event.sha256) throw Error('Source digest mismatch');
     const rows = JSON.parse(String(bytes));
     if (!Array.isArray(rows) || !rows.length) throw Error('Expected team records in the authorized source');
-    events.add(event.id);
+    events.add(eventKey);
     for (const row of rows) {
-      if (!TOKEN.test(row.seriesId ?? '') || series.has(row.seriesId)) throw Error('Unsupported or duplicate series record');
+      const seriesKey = typeof row.seriesId === 'string' ? row.seriesId.toLowerCase() : '';
+      if (!TOKEN.test(seriesKey) || series.has(seriesKey)) throw Error('Unsupported or duplicate series record');
       if (!['verified','declared-model'].includes(row.statPointStatus) ||
           typeof row.statPointBasis !== 'string' || !row.statPointBasis.trim()) throw Error('Stat Point evidence is missing');
       const violations=validateTeam(row.team);
       if(violations.length)throw Error('Illegal roster: '+violations.join(' / '));
       const signature=composition(row.team);
       if(seen.has(signature))throw Error('Duplicate or research-overlapping composition');
-      seen.add(signature); series.add(row.seriesId);
+      seen.add(signature); series.add(seriesKey);
       panel.push({ eventId:event.id, seriesId:row.seriesId, statPointStatus:row.statPointStatus,
         statPointBasis:row.statPointBasis, team:row.team });
     }
