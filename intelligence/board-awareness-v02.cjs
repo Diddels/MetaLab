@@ -10,7 +10,7 @@ const stableAbility = new Set(['armortail','cursedbody','clearbody','intimidate'
   'levitate','roughskin','grassysurge','prankster','flashfire','adaptability','overgrow']);
 const stableItem = new Set(['','focussash','miracleseed','rockyhelmet','sitrusberry','mysticwater',
   'assaultvest','lifeorb','charcoal','leftovers','shucaberry','metalcoat','softsand','spelltag','clearamulet']);
-const modes = ['partner','survival','position','denial','combined'];
+const modes = ['partner','survival','position','denial','combined','switch-safety'];
 
 function decode(view, action, slot) {
   const command = action?.split(', ')[slot];
@@ -71,6 +71,20 @@ function changeOne(actions, reference, slot, predicate, view) {
   return actions.find(action => action.split(', ')[1-slot] === fixed && predicate(decode(view, action, slot))) || reference;
 }
 
+function hitsIncomingPartner(view, action) {
+  for (const slot of [0,1]) {
+    const attacker = decode(view, action, slot);
+    const partner = decode(view, action, 1-slot);
+    if (attacker.move?.target !== 'allAdjacent' || partner.verb !== 'switch') continue;
+    const incoming = view.request.side.pokemon[partner.index-1];
+    const species = dex.species.get(incoming.details.split(',')[0]);
+    // Unknown ability-based immunities receive no safety credit.
+    if (dex.getImmunity(attacker.move.type,species.types) &&
+        !(attacker.move.type === 'Ground' && incoming.ability === 'levitate')) return true;
+  }
+  return false;
+}
+
 function makeV02(mode, seed) {
   if (!modes.includes(mode)) throw Error('Unknown Board Awareness v0.2 mode');
   const anchor = makePolicy(BASELINE, seed);
@@ -80,9 +94,12 @@ function makeV02(mode, seed) {
   return (view, actions) => {
     const reference = anchor(view, actions);
     // Keep each seeded reference at the same decision index, including preview and forced switches.
-    const partnerAction = ['survival','combined'].includes(mode) ? partner(view,actions) : reference;
+    const partnerAction = ['survival','combined','switch-safety'].includes(mode) ? partner(view,actions) : reference;
     const denialAction = ['denial','combined'].includes(mode) ? denial(view,actions) : reference;
     if (!reference || !view.request?.active || view.request.forceSwitch || actions.length < 2) return reference;
+    if (mode === 'switch-safety') {
+      return hitsIncomingPartner(view,partnerAction) ? reference : partnerAction;
+    }
     const state = viewState(view);
     let candidate = reference;
     if (mode === 'survival' || mode === 'combined') {

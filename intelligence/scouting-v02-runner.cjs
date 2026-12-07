@@ -131,7 +131,7 @@ async function main(mode, output) {
   if (mode==='register') {console.log(JSON.stringify(register()));return;}
   if (!modes.includes(mode) || !output) throw Error('Expected registered mode and new output directory');
   const registration=register();
-  const frozen=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/scouting-registration-v02-aligned.json')));
+  const frozen=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/scouting-registration-v02-switch-audit.json')));
   if (JSON.stringify(registration)!==JSON.stringify(frozen)) throw Error('Frozen registration differs');
   const groups=Array.from({length:6},(_,i)=>frozen.plan.flatMap((spec,j)=>j%6===i?[{spec,j}]:[]));
   const rows=(await Promise.all(groups.map(group=>new Promise((resolve,reject)=>{

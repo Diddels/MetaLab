@@ -60,3 +60,10 @@ test('registration captures a complete seat-swapped composition-disjoint panel',
   assert.equal(frozen.plan.length,500);
   assert.equal(new Set(frozen.plan.map(x=>x.key)).size,250);
 });
+
+test('switch safety scores the incoming partner against the chosen spread attack', () => {
+  const spec={id:'POSITION',variation:0,swap:false,key:'scouting-v02/panel-a-aligned/6',opponent:'control-v3'};
+  const {match,a}=start(spec), view=match.observe(a), actions=match.legalActions(a);
+  assert.equal(makeV02('partner',spec.key+'/tested')(view,actions),'switch 3, move 1');
+  assert.equal(makeV02('switch-safety',spec.key+'/tested')(view,actions),'move 2 1, move 1');
+});
