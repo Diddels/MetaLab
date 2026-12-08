@@ -176,7 +176,7 @@ function alternatives(config, usage, stage, round, number, history){
     for(let trial=0;trial<30 && !registered;trial++){
       const bank=config.panels;
       let reference=arm(bank.founders[(serial+trial)%bank.founders.length]);
-      let candidate,selected,branch,mutation;
+      let candidate,selected,branch,mutation,sourceBundle=null;
       const useBranch=category==='alternative-actions' && parent?.finding.example && trial===0;
       if(useBranch){
         const evidence=parent.finding.example;
@@ -193,8 +193,10 @@ function alternatives(config, usage, stage, round, number, history){
           weights:{attack:26,ally:16,guard:12,switch:18,speed:14,risk:serial%5*4,change:8}});
         selected=[challenge??other,other,exploratory];
         if(track==='team'){
-          const starting=parent && serial%4<2 ? parent.config.candidate.team :
-            scout && serial%4!==0 ? scout.team : reference.team;
+          const useParent=parent && serial%4<2;
+          const startingBundle=!useParent && serial%4!==0 ? scout : null;
+          const starting=useParent ? parent.config.candidate.team : startingBundle?.team??reference.team;
+          sourceBundle=startingBundle?.id??null;
           const variant=mutateTeam(starting,[...bank.train,...bank.founders,...config.bundles.map(x=>x.team)],category,rand);
           mutation=variant.mutation;
           candidate=arm(variant.team,variant.policy);
@@ -212,7 +214,7 @@ function alternatives(config, usage, stage, round, number, history){
       seen.add(id);
       registered=compare(stage,round,category,track,{...spec,seedKey:key+'/'+position},
         {parent:parent?.id??null,reason:parent?'result-ranked parent and vulnerable opponent challenge':'minimum initial exploration coverage',
-          sourceBundle:track==='team'&&!parent?scout?.id??null:null,mutation,
+          sourceBundle,mutation,
           previous:parent?{delta:parent.finding.delta,status:parent.finding.status,worst:weak??null}:null,
           ...(branch?{hindsight:true,assumptions:'fixed preview and alternating saved/policy reply, fresh mechanic seeds'}:{})});
     }

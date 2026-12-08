@@ -93,6 +93,29 @@ test('private panels are composition-disjoint and decisions reuse persisted oppo
   }
 });
 
+test('team decisions attribute the actual starting scouting bundle',()=>{
+  const {config}=configuration({seed:'tests-autonomous'});
+  config.bundles=[{id:'scouting-fixture',team:config.panels.train[0]}];
+  const initial=alternatives(config,[],'pilot',1,1000,[]);
+  const history=initial.map(({spec,track,category},index)=>({
+    id:'parent-'+index,seq:index+1,track,category,config:spec,
+    finding:{delta:-0.1,status:'rejected',opponents:[{index:1,delta:-0.25}],Warnings:0}
+  }));
+  const followUps=alternatives(config,[],'scale',1,10000,history);
+  const checked=new Set();
+  for(const [rows,hasParent] of [[initial,false],[followUps,true]]){
+    rows.forEach(({track,decision},position)=>{
+      if(track!=='team')return;
+      const slot=position%4;
+      const useBundle=hasParent ? slot>=2 : slot!==0;
+      assert.equal(Boolean(decision.parent),hasParent);
+      assert.equal(decision.sourceBundle,useBundle?'scouting-fixture':null);
+      checked.add(JSON.stringify([hasParent,useBundle]));
+    });
+  }
+  assert.equal(checked.size,4);
+});
+
 test('failed and unsupported attempts count against the all-attempt rate',()=>{
   const spec=specification();
   const rows=['L','W','F','U'].map((o,idx)=>({idx,uid:String(idx),result:{o}}));
