@@ -310,6 +310,49 @@ const server=http.createServer(async(req,res)=>{
   assert.equal(await pick.first().evaluate(r=>r.scrollWidth<=r.clientWidth+1),true,'Mobile usage row must not overflow');
   console.log('Picker usage browser QA passed: exact form, missing and zero values, source/format changes, search and mobile layout.');
 
+  // Full-rank and distinct preview-usage regression; fixture only.
+  await navigate('stats');
+  await page.evaluate(()=>{
+   window.qaPreviousBoard=board;
+   const names=['Heatran-Mega','Rillaboom','Whimsicott'];
+   const seen=new Set(names.map(familyKey));
+   for(const r of catalogueRows()){
+    if(names.length>=45)break;
+    const k=familyKey(r.base);if(seen.has(k))continue;seen.add(k);names.push(r.base);
+   }
+   board={...board,sources:{...board.sources,
+    'cbd-Doubles':{status:'ok',season:'M9',rows:names.map((name,i)=>({name,position:i+1,usage:null}))},
+    'replay-Doubles':{status:'ok',season:'M9',captured:new Date().toISOString(),note:'Synthetic 40 public BO1 games',rows:[
+     {name:'Heatran',position:1,usage:25},
+     {name:'Rillaboom',position:2,usage:42.5}
+    ]}
+   }};
+  });
+  await source('cbd');
+  assert.equal(await page.locator('#rankings tr').count(),20);
+  assert.equal(await page.locator('#usageColumnLabel').innerText(),'Showdown preview %');
+  assert.match(await page.locator('#source').innerText(),/Rank: in-game/);
+  assert.equal(await page.locator('#rankings .stats-usage .pick-usage').first().getAttribute('aria-label'),'Showdown preview usage 25.0% for Heatran');
+  assert.match(await page.locator('#rankings .stats-usage').nth(1).innerText(),/42\.5%/);
+  assert.equal(await page.locator('#rankings .stats-usage').nth(2).innerText(),'—');
+  await page.locator('[data-context="stats"][data-range="rest"]').click();
+  assert.equal(await page.locator('#rankings tr').first().locator('td').first().innerText(),'21');
+  assert.equal(await page.locator('#rankings tr').nth(10).locator('td').first().innerText(),'31');
+  assert.equal(await page.locator('#rankings tr').nth(24).locator('td').first().innerText(),'45');
+  await page.locator('[data-context="stats"][data-range="top"]').click();
+  await navigate('building');
+  assert.equal(await usage.first().getAttribute('aria-label'),'Showdown preview usage 25.0% for Heatran');
+  await page.locator('[data-context="building"][data-range="rest"]').click();
+  assert.equal(await pick.nth(10).locator('.pick-rank').innerText(),'31');
+  await page.locator('[data-context="building"][data-range="top"]').click();
+  await page.evaluate(()=>{board.sources['replay-Doubles'].status='stale';renderRanks();});
+  assert.equal(await usage.first().innerText(),'—');
+  await page.evaluate(()=>{board=window.qaPreviousBoard;delete window.qaPreviousBoard;renderRanks();});
+  await navigate('stats');
+  await source('smogon');
+  await navigate('building');
+  console.log('Full ranking and distinct preview usage QA: 45 ranked groups, #31 in both views, source provenance and stale suppression.');
+
   // Synthetic summary response: test rotation without scraping or real publication.
   const summaryApi=require('../site/tournament-summary.js');
   const summaryBody={kind:'metalab-tournament-summary',schemaVersion:1,source:'Limitless',regulation:'M-D',format:'Doubles',retrievedAt:'2026-12-07T00:01:00Z',sourceDigest:'a'.repeat(64),events:[
