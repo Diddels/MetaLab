@@ -1,0 +1,44 @@
+name: Live ranking source QA
+on:
+  pull_request:
+    paths:
+      - 'update.py'
+      - 'tests/test_collectors.py'
+      - 'tests/browser-smoke.test.cjs'
+      - 'site/index.html'
+      - '.github/workflows/ranking-source-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ranking-source-qa-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  source-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Offline collector regressions
+        run: python tests/test_collectors.py
+      - name: Verify live full ranks and public replay sample (no raw data retained)
+        run: |
+          python - <<'PY'
+          import datetime as dt
+          import update
+          now=dt.datetime.now(update.UTC)
+          season=update.season_at(now)
+          for fmt in ('Doubles','Singles'):
+              rows, note, _ = update.cbd(fmt,season)
+              assert len(rows)>30, f'{fmt}: provider ranking still truncated'
+              assert len({r['position'] for r in rows})==len(rows)
+              assert all(r['usage'] is None for r in rows)
+              print(f'{fmt}: {len(rows)} supplied in-game ranks; no fabricated percentages')
+          rows,note,captured=update.replay_usage(now)
+          assert rows and all(0<r['usage']<=100 for r in rows)
+          assert abs(sum(r['usage'] for r in rows)-600)<0.1
+          print(f'Public replay sample: {len(rows)} observed preview forms; {note}')
+          PY
